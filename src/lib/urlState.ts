@@ -4,6 +4,7 @@ import { type PaneLayer, paneLayer } from "@/lib/layers/types";
 
 import { clampCamera, type CameraState, ZOOM_LIMITS } from "./camera";
 import { isMode, type Mode, paneCountFor } from "./mode";
+import { DEFAULT_PROJECTION, isProjection, type Projection } from "./projection";
 import { clampSwipe } from "./swipe";
 
 /**
@@ -23,6 +24,7 @@ import { clampSwipe } from "./swipe";
  *                   carries them to someone who never added them. See `encodeAddedLayer`
  *   sw  divider     0..1, only in swipe mode and only when not centred
  *   l   labels      1, only when the label overlay is on
+ *   proj projection globe, only when not the default flat Mercator. Unknown values read as Mercator
  *
  * Slashes are legal unencoded inside a query value, and `zoom/lat/lon` echoes the
  * `#map=z/lat/lon` idiom people already read from OSM and MapLibre.
@@ -35,6 +37,8 @@ export interface AppStateSnapshot {
   panes: PaneLayer[];
   swipe: number;
   labels: boolean;
+  /** How every pane lays the Earth out. See `projection.ts`. */
+  projection: Projection;
 }
 
 /** Wire precision. lat/lon to 5 dp is ~1 m, which is finer than anyone can share meaningfully. */
@@ -76,6 +80,7 @@ export function canonicalise(state: AppStateSnapshot, defaults: readonly PaneLay
     // same way `camera.ts` owns the camera's ranges just above.
     swipe: round(clampSwipe(state.swipe), 3),
     labels: state.labels,
+    projection: state.projection,
   };
 }
 
@@ -103,6 +108,7 @@ export function encodeState(state: AppStateSnapshot, defaults: readonly PaneLaye
 
   if (s.mode === "sw" && s.swipe !== 0.5) params.push(`sw=${s.swipe.toFixed(3)}`);
   if (s.labels) params.push("l=1");
+  if (s.projection !== DEFAULT_PROJECTION) params.push(`proj=${s.projection}`);
 
   return `?${params.join("&")}`;
 }
@@ -136,8 +142,10 @@ export function decodeState(search: string, knownIds: ReadonlySet<string>, defau
 
   const swipe = parseNumber(params.get("sw")) ?? fallback.swipe;
   const labels = params.get("l") === "1";
+  const rawProjection = params.get("proj");
+  const projection = rawProjection !== null && isProjection(rawProjection) ? rawProjection : DEFAULT_PROJECTION;
 
-  return canonicalise({ mode, camera, panes: panes.length > 0 ? panes : fallback.panes, swipe, labels }, defaults);
+  return canonicalise({ mode, camera, panes: panes.length > 0 ? panes : fallback.panes, swipe, labels, projection }, defaults);
 }
 
 /**

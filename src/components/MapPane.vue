@@ -14,6 +14,7 @@ import { usePaneTiles } from "@/composables/usePaneTiles";
 import { useResolvedStyle } from "@/composables/useResolvedStyle";
 import { ZOOM_LIMITS } from "@/lib/camera";
 import type { PaneLayer } from "@/lib/layers/types";
+import { applyProjection } from "@/lib/projection";
 
 const props = defineProps<{
   layer: PaneLayer;
@@ -32,7 +33,7 @@ const props = defineProps<{
 const container = ref<HTMLDivElement>();
 const map = shallowRef<MapLibreMap>();
 
-const { camera } = useAppState();
+const { camera, projection } = useAppState();
 const { registerPane } = useCamera();
 const { allowRotate } = useDisplaySettings();
 const { openKeys } = useDialogs();
@@ -123,13 +124,16 @@ onBeforeUnmount(() => {
   map.value = undefined;
 });
 
+// The projection is applied here rather than in `useResolvedStyle`: it adds no source and no credit, so
+// toggling it needs no re-resolution, and MapLibre's style diff turns the toggle into a single
+// `setProjection` on the live map.
 watch(
-  [map, resolved],
+  [map, resolved, projection],
   () => {
     const instance = map.value;
     const state = resolved.value;
     if (!instance || state.state !== "ready") return;
-    instance.setStyle(state.style);
+    instance.setStyle(applyProjection(state.style, projection.value));
   },
   { immediate: true },
 );

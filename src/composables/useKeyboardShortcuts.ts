@@ -13,6 +13,7 @@ import { useAppState } from "./useAppState";
  * stay on the other layer and look properly. The on-screen control does the same as `Space`.
  *
  * `,` and `.` step the active pane's Time; TimeControl handles them, since it holds the Times.
+ * `g` switches between the flat map and the globe.
  */
 /**
  * Whether a key event is somebody typing rather than reaching for a shortcut.
@@ -43,6 +44,9 @@ export function isForeignKey(event: KeyboardEvent): boolean {
  */
 export const TIME_STEP_KEYS = { previous: ",", next: "." } as const;
 
+/** The key that switches the globe on and off. Exported for the toggle's tooltip, as `MODE_KEYS` is. */
+export const GLOBE_KEY = "g";
+
 export function timeStepForKey(key: string): keyof typeof TIME_STEP_KEYS | undefined {
   if (key === TIME_STEP_KEYS.previous) return "previous";
   if (key === TIME_STEP_KEYS.next) return "next";
@@ -50,7 +54,7 @@ export function timeStepForKey(key: string): keyof typeof TIME_STEP_KEYS | undef
 }
 
 export function useKeyboardShortcuts() {
-  const { mode, setMode, setBlinkTopVisible, toggleBlink } = useAppState();
+  const { mode, setMode, setBlinkTopVisible, toggleBlink, toggleGlobe } = useAppState();
 
   /** Space and Enter already activate these, so handling it here would fire the action twice. */
   function isActivatable(target: EventTarget | null): boolean {
@@ -69,6 +73,12 @@ export function useKeyboardShortcuts() {
       // activate on Space anyway, which would otherwise flip twice.
       if (mode.value !== "bl" || isActivatable(event.target)) return;
       if (!event.repeat) toggleBlink();
+      event.preventDefault();
+      return;
+    }
+
+    if (event.key.toLowerCase() === GLOBE_KEY) {
+      if (!event.repeat) toggleGlobe();
       event.preventDefault();
       return;
     }

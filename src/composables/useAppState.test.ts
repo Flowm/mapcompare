@@ -202,3 +202,14 @@ describe("removing an Added Layer", () => {
     expect(state.panes.value[1]!.layerId).toBe("esri.imagery");
   });
 });
+
+describe("the globe", () => {
+  it("reaches the URL", async () => {
+    state.setProjection("globe");
+    await nextTick();
+    expect(window.location.search).toContain("proj=globe");
+    state.setProjection("mercator");
+    await nextTick();
+    expect(window.location.search).not.toContain("proj");
+  });
+});
