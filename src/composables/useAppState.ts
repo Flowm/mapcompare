@@ -6,6 +6,7 @@ import { DEFAULT_PANE_LAYERS } from "@/lib/layers/registry";
 import { showsMoment, timeAt, upgradeLegacyTime } from "@/lib/layers/time";
 import { type PaneLayer, paneLayer } from "@/lib/layers/types";
 import { type Mode, paneCountFor } from "@/lib/mode";
+import type { Projection } from "@/lib/projection";
 import { type AppStateSnapshot, decodeAddedLayers, decodeState, encodeState } from "@/lib/urlState";
 
 import { DEFAULT_CAMERA, moveCamera, useCamera } from "./useCamera";
@@ -51,6 +52,7 @@ const FALLBACK: AppStateSnapshot = {
   panes: DEFAULT_PANE_LAYERS.slice(0, 2).map(clonePaneLayer),
   swipe: 0.5,
   labels: false,
+  projection: "mercator",
 };
 
 const initial = readUrl(typeof window === "undefined" ? "" : window.location.search);
@@ -75,12 +77,15 @@ const blinkTopVisible = ref(true);
 /** Global label overlay toggle. Global rather than per-pane, see useResolvedStyle. */
 const labels = ref(initial.labels);
 
+/** Flat map or globe, for every pane at once. Global for the same reason as the labels. */
+const projection = ref<Projection>(initial.projection);
+
 // Hand the URL's camera to its owner. No pane exists yet, so this only establishes the group's
 // authoritative camera, which every pane is then seeded from as it registers.
 moveCamera(initial.camera);
 
 function snapshot(): AppStateSnapshot {
-  return { mode: mode.value, camera: camera.value, panes: panes.value, swipe: swipe.value, labels: labels.value };
+  return { mode: mode.value, camera: camera.value, panes: panes.value, swipe: swipe.value, labels: labels.value, projection: projection.value };
 }
 
 /** Set while applying a popstate, so restoring history does not immediately rewrite it. */
@@ -102,7 +107,7 @@ const writeUrlDebounced = useDebounceFn(writeUrl, 300);
 
 watch(camera, writeUrlDebounced);
 // The added Layers too: renaming one a pane shows changes what the link must carry.
-watch([mode, panes, swipe, labels, addedLayers], writeUrl, { deep: true });
+watch([mode, panes, swipe, labels, projection, addedLayers], writeUrl, { deep: true });
 
 /**
  * Puts each pane's default in place of a Layer the catalogue no longer has — the hidden panes too,
@@ -177,6 +182,7 @@ function applySnapshot(next: AppStateSnapshot): void {
   next.panes.forEach((pane, i) => (remembered.value[i] = clonePaneLayer(pane)));
   swipe.value = next.swipe;
   labels.value = next.labels;
+  projection.value = next.projection;
   moveCamera(next.camera);
 }
 
@@ -212,6 +218,7 @@ export function useAppState() {
     swipe,
     blinkTopVisible,
     labels,
+    projection: computed(() => projection.value),
     installHistoryListener,
 
     setMode(next: Mode) {
@@ -276,6 +283,16 @@ export function useAppState() {
 
     setLabels(enabled: boolean) {
       labels.value = enabled;
+    },
+
+    /** Switches every pane's projection. The camera stays where it is. */
+    setProjection(next: Projection) {
+      projection.value = next;
+    },
+
+    /** What the Globe button and `g` do: globe if flat, flat if globe. */
+    toggleGlobe() {
+      projection.value = projection.value === "globe" ? "mercator" : "globe";
     },
 
     /**

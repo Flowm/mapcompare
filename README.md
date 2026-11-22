@@ -39,6 +39,8 @@ over the same street. Hence this.
   cadence and provider
 - **Optional label overlay** from OpenFreeMap (place names, borders and coastlines), drawn
   identically over every pane
+- **Globe** (`G`, or the Globe button): every pane drawn on a 3D globe instead of the flat
+  Mercator map, so zoomed-out comparisons show the poles at their true size
 - **Licence, time, overzoom and missing-tile chips** per pane, plus a warning when a shared link
   asks for a time the layer no longer has
 - **A layer manager** holding the whole catalogue, the licence notes, the API keys and the sources

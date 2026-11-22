@@ -17,6 +17,7 @@ const FALLBACK: AppStateSnapshot = {
   panes: [{ layerId: "versatiles.satellite" }, { layerId: "esri.imagery" }],
   swipe: 0.5,
   labels: false,
+  projection: "mercator",
 };
 
 const encode = (s: AppStateSnapshot) => encodeState(s, DEFAULTS);
@@ -60,6 +61,11 @@ describe("encodeState", () => {
     expect(encode({ ...FALLBACK, labels: true })).toContain("l=1");
   });
 
+  it("names the projection only when it is not the default", () => {
+    expect(encode({ ...FALLBACK, projection: "globe" })).toContain("proj=globe");
+    expect(encode(FALLBACK)).not.toContain("proj");
+  });
+
   it("never emits an API key, since links are shared", () => {
     expect(encode({ ...FALLBACK, labels: true })).not.toMatch(/key|token|api/i);
   });
@@ -75,6 +81,7 @@ describe("round-trip properties", () => {
     { ...FALLBACK, mode: "sw", swipe: 0.375 },
     { ...FALLBACK, mode: "bl" },
     { ...FALLBACK, labels: true },
+    { ...FALLBACK, projection: "globe", camera: { center: [7.66, 45.98], zoom: 2.5, bearing: 0, pitch: 0, roll: 0 } },
     { ...FALLBACK, camera: { center: [-73.98, 40.75], zoom: 11.42, bearing: 45, pitch: 30, roll: 0 } },
     {
       ...FALLBACK,
@@ -240,6 +247,13 @@ describe("decodeState", () => {
     expect(decode("?m=g2&l=0").labels).toBe(false);
     expect(decode("?m=g2&l=true").labels).toBe(false);
     expect(decode("?m=g2&l=1").labels).toBe(true);
+  });
+
+  it("reads a known projection, and Mercator for anything else", () => {
+    expect(decode("?m=g2").projection).toBe("mercator");
+    expect(decode("?m=g2&proj=globe").projection).toBe("globe");
+    expect(decode("?m=g2&proj=albers").projection).toBe("mercator");
+    expect(decode("?m=g2&proj=").projection).toBe("mercator");
   });
 
   it("ignores unrelated parameters", () => {

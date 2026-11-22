@@ -5,6 +5,7 @@ import { computed, watch } from "vue";
 
 import AddLayerDialog from "@/components/AddLayerDialog.vue";
 import CameraReadout from "@/components/CameraReadout.vue";
+import GlobeToggle from "@/components/GlobeToggle.vue";
 import KeysDialog from "@/components/KeysDialog.vue";
 import LabelToggle from "@/components/LabelToggle.vue";
 import LayerManager from "@/components/LayerManager.vue";
@@ -22,7 +23,7 @@ import { useKeyboardShortcuts } from "@/composables/useKeyboardShortcuts";
 import { useLayerPanel } from "@/composables/useLayerPanel";
 import { useShare } from "@/composables/useShare";
 
-const { labels, setLabels, installHistoryListener } = useAppState();
+const { labels, setLabels, projection, setProjection, installHistoryListener } = useAppState();
 const { managerOpen, toggleManager } = useLayerPanel();
 const { share } = useShare();
 const { restoredByLink } = useCatalogue();
@@ -51,7 +52,7 @@ const { keysOpen, focusKey, sourcesOpen, addLayerOpen } = useDialogs();
 const TOASTER = { position: "bottom-right" } as const;
 
 /**
- * On a phone the header has room for the essentials only, so the Share and Labels buttons wait
+ * On a phone the header has room for the essentials only, so the Share, Labels and Globe buttons wait
  * behind this menu. Only those: API keys, adding a layer and the sources table are in the layer
  * manager's drawer, one tap away, and listing them twice made this menu longer for nothing.
  */
@@ -65,6 +66,14 @@ const overflowItems = computed<DropdownMenuItem[][]>(() => [
       type: "checkbox",
       checked: labels.value,
       onUpdateChecked: (checked: boolean) => setLabels(checked),
+    },
+    {
+      label: "Globe",
+      description: "A 3D globe instead of a flat map",
+      icon: "i-lucide-globe",
+      type: "checkbox",
+      checked: projection.value === "globe",
+      onUpdateChecked: (checked: boolean) => setProjection(checked ? "globe" : "mercator"),
     },
   ],
 ]);
@@ -89,6 +98,7 @@ const overflowItems = computed<DropdownMenuItem[][]>(() => [
           <div class="roomy:flex hidden items-center gap-2">
             <ShareButton />
             <LabelToggle />
+            <GlobeToggle />
           </div>
 
           <!-- One button, because everything about layers lives behind it: the catalogue, the
