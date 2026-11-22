@@ -177,6 +177,8 @@ function paneMenu(index: number): DropdownMenuItem[][] {
 }
 
 function pickTime(index: number, time: string | undefined) {
+  // As on the map: the pane last stepped is the one `,` and `.` carry on stepping.
+  focusPane(index);
   const layerId = panes.value[index]!.layerId;
   setPaneLayer(index, paneLayer(layerId, time));
 }

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
 
-import { isTypingTarget } from "./useKeyboardShortcuts";
+import { isForeignKey, isTypingTarget, timeStepForKey } from "./useKeyboardShortcuts";
 
 function element(html: string, selector: string): HTMLElement {
   document.body.innerHTML = html;
@@ -25,5 +25,30 @@ describe("isTypingTarget", () => {
     expect(isTypingTarget(element("<button>Share</button>", "button"))).toBe(false);
     expect(isTypingTarget(document.body)).toBe(false);
     expect(isTypingTarget(null)).toBe(false);
+  });
+});
+
+describe("timeStepForKey", () => {
+  it("reads comma and full stop as previous and next", () => {
+    expect(timeStepForKey(",")).toBe("previous");
+    expect(timeStepForKey(".")).toBe("next");
+  });
+
+  it("ignores every other key, the shifted ones included", () => {
+    expect(timeStepForKey("<")).toBeUndefined();
+    expect(timeStepForKey(">")).toBeUndefined();
+    expect(timeStepForKey("ArrowRight")).toBeUndefined();
+  });
+});
+
+describe("isForeignKey", () => {
+  it("leaves chords to the browser and keys typed into fields to the field", () => {
+    document.body.innerHTML = "<input>";
+    const input = document.querySelector("input")!;
+    const typed = new KeyboardEvent("keydown", { key: "." });
+    input.dispatchEvent(typed);
+    expect(isForeignKey(typed)).toBe(true);
+    expect(isForeignKey(new KeyboardEvent("keydown", { key: ".", metaKey: true }))).toBe(true);
+    expect(isForeignKey(new KeyboardEvent("keydown", { key: "." }))).toBe(false);
   });
 });

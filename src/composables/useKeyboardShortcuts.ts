@@ -11,6 +11,8 @@ import { useAppState } from "./useAppState";
  * for as long as you hold it, `Space` latches the flip. Hold is how you spot a subtle difference,
  * because returning to the reference layer takes no thought; the latch is for when you want to
  * stay on the other layer and look properly. The on-screen control does the same as `Space`.
+ *
+ * `,` and `.` step the active pane's Time; TimeControl handles them, since it holds the Times.
  */
 /**
  * Whether a key event is somebody typing rather than reaching for a shortcut.
@@ -29,6 +31,24 @@ export function isTypingTarget(target: EventTarget | null): boolean {
   return target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName) || target.closest(TYPEAHEAD) !== null;
 }
 
+/** Whether a keydown belongs to something else: a modified chord, or somebody typing. */
+export function isForeignKey(event: KeyboardEvent): boolean {
+  return event.metaKey || event.ctrlKey || event.altKey || isTypingTarget(event.target);
+}
+
+/**
+ * The keys that step a pane's Time, like its ◀ ▶. One table for the handler and the tooltips.
+ * Comma and full stop are unshifted on both US and German layouts; brackets need Alt on a German
+ * Mac, which the modifier guard would swallow.
+ */
+export const TIME_STEP_KEYS = { previous: ",", next: "." } as const;
+
+export function timeStepForKey(key: string): keyof typeof TIME_STEP_KEYS | undefined {
+  if (key === TIME_STEP_KEYS.previous) return "previous";
+  if (key === TIME_STEP_KEYS.next) return "next";
+  return undefined;
+}
+
 export function useKeyboardShortcuts() {
   const { mode, setMode, setBlinkTopVisible, toggleBlink } = useAppState();
 
@@ -39,7 +59,7 @@ export function useKeyboardShortcuts() {
   }
 
   useEventListener(window, "keydown", (event: KeyboardEvent) => {
-    if (event.metaKey || event.ctrlKey || event.altKey || isTypingTarget(event.target)) return;
+    if (isForeignKey(event)) return;
 
     // Space is matched on the physical key as well as the character, because it is the one
     // shortcut here whose `key` is a space rather than a letter, and not every source of key
