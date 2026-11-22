@@ -34,7 +34,10 @@ const emit = defineEmits<{ update: [layer: PaneLayer] }>();
 
 const { activePane, openManagerSearch, focusPane } = useLayerPanel();
 const { isCompact } = useViewport();
-const { mode } = useAppState();
+const { mode, panes } = useAppState();
+
+/** `activePane` outlives the pane it pointed at when the mode shrinks the deck, as in the manager. */
+const isTarget = computed(() => props.index === Math.min(activePane.value, panes.value.length - 1));
 
 const open = ref(false);
 const current = computed(() => findLayer(props.layer.layerId));
@@ -61,6 +64,8 @@ function choose(layer: Layer) {
 }
 
 function pickTime(time: string | undefined) {
+  // Stepping a pane with ◀ ▶ makes it the one `,` and `.` carry on stepping.
+  focusPane(props.index);
   emit("update", paneLayer(props.layer.layerId, time));
 }
 
@@ -76,10 +81,10 @@ function showEverything() {
       <button
         type="button"
         class="bg-ink-950/85 text-ink-50 hover:bg-ink-800 flex max-w-[14rem] items-center gap-1.5 rounded border px-2 py-1 text-xs backdrop-blur transition-colors pointer-coarse:py-1.5"
-        :class="activePane === index ? 'border-primary/70' : 'border-ink-600/70'"
+        :class="isTarget ? 'border-primary/70' : 'border-ink-600/70'"
         :aria-label="`Layer for pane ${index + 1}: ${current?.label ?? layer.layerId}`"
       >
-        <span class="rounded px-1 font-mono text-[10px]" :class="activePane === index ? 'bg-primary text-ink-950' : 'bg-ink-800 text-default'">{{ index + 1 }}</span>
+        <span class="rounded px-1 font-mono text-[10px]" :class="isTarget ? 'bg-primary text-ink-950' : 'bg-ink-800 text-default'">{{ index + 1 }}</span>
         <span v-if="current" class="size-1.5 shrink-0 rounded-full" :class="licenceClasses(current).dot" />
         <span class="truncate">{{ current?.label ?? layer.layerId }}</span>
         <UIcon name="i-lucide-chevron-down" class="text-muted size-3.5 shrink-0" />
@@ -98,6 +103,6 @@ function showEverything() {
     <!-- On a narrow screen in swipe mode each side of the seam has about 170px of chrome, and the
          control needs about 250 that it cannot wrap. Rather than run under the seam, it waits in the
          layer manager, which has the same control for every pane; the status chip keeps the date. -->
-    <TimeControl v-if="current?.time" :layer="current" :time="layer.time" :class="{ 'max-md:hidden': mode === 'sw' }" @update="pickTime" />
+    <TimeControl v-if="current?.time" :layer="current" :time="layer.time" :shortcuts="isTarget" :class="{ 'max-md:hidden': mode === 'sw' }" @update="pickTime" />
   </div>
 </template>

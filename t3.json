@@ -1,0 +1,21 @@
+{
+  "$schema": "https://t3.codes/schema/t3.json",
+  "scripts": [
+    {
+      "name": "Dev server",
+      "command": "PORT=5193 mise exec -- pnpm run dev",
+      "icon": "play",
+      "previewUrl": "http://localhost:5193",
+      "autoOpenPreview": true,
+      "stopOnSettle": true
+    },
+    {
+      "name": "Preview build",
+      "command": "PORT=5194 mise exec -- pnpm run preview",
+      "icon": "build",
+      "previewUrl": "http://localhost:5194",
+      "autoOpenPreview": true,
+      "stopOnSettle": true
+    }
+  ]
+}

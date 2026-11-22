@@ -2,9 +2,11 @@
 // Imported rather than auto-registered: `<component :is>` needs the component objects themselves.
 import UDrawer from "@nuxt/ui/components/Drawer.vue";
 import UPopover from "@nuxt/ui/components/Popover.vue";
+import { useEventListener } from "@vueuse/core";
 import { computed, ref } from "vue";
 
 import TimePanel from "@/components/TimePanel.vue";
+import { isForeignKey, TIME_STEP_KEYS, timeStepForKey } from "@/composables/useKeyboardShortcuts";
 import { useTimeDomain } from "@/composables/useTimeDomain";
 import { useViewport } from "@/composables/useViewport";
 import { formatTime, humanTime, parseTime, resolveTime, timeAfter, timeBefore } from "@/lib/layers/time";
@@ -21,9 +23,12 @@ import type { Layer } from "@/lib/layers/types";
  * The joined date field, slot list and "latest" button this replaces were half a pane wide, wrapped
  * in the manager's column, offered days that had no picture, and sat empty while a service was
  * still being asked which Times it has. The button says "Loading times…" instead.
+ *
+ * With `shortcuts`, `,` and `.` press ◀ and ▶. Only one control on screen should have it, the active
+ * pane's, or one key would step several panes.
  */
 
-const props = defineProps<{ layer: Layer; time: string | undefined; dense?: boolean }>();
+const props = defineProps<{ layer: Layer; time: string | undefined; dense?: boolean; shortcuts?: boolean }>();
 const emit = defineEmits<{ update: [time: string | undefined] }>();
 
 const { isCompact } = useViewport();
@@ -89,6 +94,18 @@ function step(target: number | undefined) {
   if (target !== undefined && domain.value) emit("update", formatTime(target, domain.value.precision));
 }
 
+// Key repeat is allowed: holding the key scrubs through the Times.
+useEventListener(window, "keydown", (event: KeyboardEvent) => {
+  if (!props.shortcuts || isForeignKey(event)) return;
+  const direction = timeStepForKey(event.key);
+  if (direction === undefined) return;
+  step(direction === "previous" ? previous.value : next.value);
+  event.preventDefault();
+});
+
+/** The key a ◀ ▶ tooltip advertises, only on the control the key actually drives. */
+const kbds = (direction: keyof typeof TIME_STEP_KEYS) => (props.shortcuts ? [TIME_STEP_KEYS[direction]] : undefined);
+
 /**
  * Over the map the control needs its own backdrop to stay legible on any imagery; in the manager it
  * sits on the panel and stays small.
@@ -98,7 +115,7 @@ const overMap = computed(() => (props.dense ? "" : "bg-ink-950/85 backdrop-blur"
 
 <template>
   <UFieldGroup v-if="spec" :size="dense ? 'xs' : 'sm'" :aria-label="`${spec.label} for ${layer.label}`">
-    <UTooltip :text="`Previous ${spec.label.toLowerCase()}`">
+    <UTooltip :text="`Previous ${spec.label.toLowerCase()}`" :kbds="kbds('previous')">
       <UButton
         icon="i-lucide-chevron-left"
         color="neutral"
@@ -146,7 +163,7 @@ const overMap = computed(() => (props.dense ? "" : "bg-ink-950/85 backdrop-blur"
       </template>
     </component>
 
-    <UTooltip :text="`Next ${spec.label.toLowerCase()}`">
+    <UTooltip :text="`Next ${spec.label.toLowerCase()}`" :kbds="kbds('next')">
       <UButton
         icon="i-lucide-chevron-right"
         color="neutral"
