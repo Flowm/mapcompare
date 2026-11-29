@@ -82,7 +82,7 @@ const followChip = computed(() => {
   if (props.following) {
     return {
       label: "Latest",
-      icon: "i-lucide-radio",
+      icon: undefined,
       color: "primary" as const,
       variant: "soft" as const,
       time: props.resolved.time,
@@ -257,25 +257,32 @@ function setSynced(on: boolean) {
 </script>
 
 <template>
-  <div class="w-full space-y-3 p-3 sm:w-[19rem]">
-    <div class="flex items-start justify-between gap-2">
-      <div>
-        <p class="text-muted text-[10px] font-semibold tracking-wide uppercase">{{ spec.label }}</p>
+  <!-- Focusable itself, so opening the popover lands here rather than on the chip, which would
+       otherwise open wearing a focus ring. Tab still reaches the chip first. -->
+  <div data-time-panel tabindex="-1" class="w-full space-y-3 p-3 outline-none sm:w-[19rem]">
+    <!-- The chip shares the row of the Time it describes, centred on it. -->
+    <div>
+      <p class="text-muted text-[10px] font-semibold tracking-wide uppercase">{{ spec.label }}</p>
+      <div class="flex items-center justify-between gap-2">
         <p class="text-highlighted text-sm font-medium tabular-nums">{{ humanTime(resolved.time) }}</p>
-        <p class="text-muted text-[11px]">{{ ago(resolved.time) }}</p>
+        <UTooltip :text="followChip.tip">
+          <UButton
+            size="xs"
+            :color="followChip.color"
+            :variant="followChip.variant"
+            :icon="followChip.icon"
+            :label="followChip.label"
+            class="shrink-0 pointer-coarse:py-1.5"
+            @click="choose(followChip.time)"
+          >
+            <!-- The dot the time field shows while following, so the field's dot is read here. -->
+            <template v-if="following" #leading>
+              <span class="bg-primary size-1.5 rounded-full" aria-hidden="true" />
+            </template>
+          </UButton>
+        </UTooltip>
       </div>
-      <UTooltip :text="followChip.tip">
-        <UButton
-          size="xs"
-          :color="followChip.color"
-          :variant="followChip.variant"
-          :icon="followChip.icon"
-          :label="followChip.label"
-          :aria-label="followChip.tip"
-          class="shrink-0 pointer-coarse:py-1.5"
-          @click="choose(followChip.time)"
-        />
-      </UTooltip>
+      <p class="text-muted text-[11px]">{{ ago(resolved.time) }}</p>
     </div>
 
     <!-- Vintages and snapshots: every one, with its age. -->
@@ -407,10 +414,6 @@ function setSynced(on: boolean) {
           />
         </UTooltip>
       </div>
-      <p class="text-dimmed text-[10px] leading-snug">
-        {{ timesSynced ? "A Time chosen on any satellite pane moves them all." : "Apply copies this Time once; sync keeps them together." }}
-        Basemaps keep their Time.
-      </p>
     </div>
   </div>
 </template>

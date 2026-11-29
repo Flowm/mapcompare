@@ -88,8 +88,19 @@ const surface = computed(() =>
         // Dense means the layer manager, which is itself a drawer on a phone.
         props: { title: `${spec.value?.label ?? "Time"} for ${props.layer.label}`, nested: props.dense, ui: { body: "p-0 sm:p-0" } },
       }
-    : { is: UPopover, props: { content: { side: "bottom" as const, align: "start" as const, collisionPadding: 8 } } },
+    : { is: UPopover, props: { content: { side: "bottom" as const, align: "start" as const, collisionPadding: 8, onOpenAutoFocus: focusPanel } } },
 );
+
+/**
+ * Opening lands on the panel rather than its first button, the follow chip, which would otherwise
+ * open wearing a focus ring as if it had been chosen.
+ */
+function focusPanel(event: Event) {
+  const panel = (event.currentTarget as HTMLElement | null)?.querySelector<HTMLElement>("[data-time-panel]");
+  if (!panel) return;
+  event.preventDefault();
+  panel.focus();
+}
 
 /** The drawer's body or the popover's content: one panel either way. */
 const panelSlot = computed(() => (isCompact.value ? "body" : "content"));
@@ -142,11 +153,13 @@ const overMap = computed(() => (props.dense ? "" : "bg-ink-950/85 backdrop-blur"
         :aria-label="`${spec.label}: ${label.replace(/…$/, '')}${resolved ? (following ? ', following the latest' : ', fixed') : ''}${synced ? ', in sync with the other satellite panes' : ''}. Choose another`"
       >
         <span class="truncate">{{ label }}</span>
-        <!-- Which panes move on their own and which are fixed, readable across a whole deck. -->
-        <span v-if="resolved && following" class="text-primary flex shrink-0 items-center gap-1 text-[10px] font-medium" aria-hidden="true">
-          <span class="bg-primary size-1.5 rounded-full" />latest
+        <!-- Which panes move on their own and which are fixed, readable across a whole deck. The dot
+             is explained where it is changed: the panel's "Latest" chip wears it too. One box for
+             both, so switching between them does not move the label. -->
+        <span v-if="resolved" class="flex size-3 shrink-0 items-center justify-center" aria-hidden="true">
+          <span v-if="following" class="bg-primary size-1.5 rounded-full" />
+          <UIcon v-else name="i-lucide-pin" class="text-muted size-3" />
         </span>
-        <UIcon v-else-if="resolved" name="i-lucide-pin" class="text-muted size-3 shrink-0" aria-hidden="true" />
         <UIcon v-if="resolved && synced" name="i-lucide-link" class="text-primary size-3 shrink-0" aria-hidden="true" />
       </UButton>
 

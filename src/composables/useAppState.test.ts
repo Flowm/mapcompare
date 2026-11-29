@@ -169,6 +169,14 @@ describe("panes", () => {
       expect(state.panes.value[2]).toStrictEqual({ layerId: "gibs.modis.terra", time: "2026-11-13" });
     });
 
+    it("brings a pane the deck grows back to the synced moment", () => {
+      syncedDeck();
+      state.setMode("g1");
+      state.setPaneLayer(0, { layerId: "gibs.goes.east", time: "2026-11-10T12:00Z" });
+      state.setMode("g3");
+      expect(state.panes.value[1]).toStrictEqual({ layerId: "gibs.viirs.noaa20", time: "2026-11-10" });
+    });
+
     it("leaves the other panes where they are once turned off", () => {
       syncedDeck();
       state.unsyncTimes();
