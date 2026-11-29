@@ -328,6 +328,26 @@ export function timeAt(moment: string, precision: TimePrecision): string | undef
   return ms === undefined ? undefined : formatTime(floorTo(ms, precision), precision);
 }
 
+/**
+ * The moment a Time chosen on one Layer moves a shared moment to, written to the minute. A coarser
+ * Time replaces only what it states: a day keeps the moment's time of day and a year keeps its date,
+ * so stepping a daily Layer a day moves a geostationary one a day rather than to midnight. No Time
+ * means following the latest.
+ */
+export function momentAfter(moment: string | undefined, time: string | undefined, precision: TimePrecision): string | undefined {
+  if (time === undefined) return undefined;
+  const ms = parseTime(time);
+  if (ms === undefined) return undefined;
+  const before = moment === undefined ? undefined : parseTime(moment);
+  if (before === undefined || precision === "minute") return formatTime(ms, "minute");
+  if (precision === "year") {
+    const moved = new Date(before);
+    moved.setUTCFullYear(new Date(ms).getUTCFullYear());
+    return formatTime(moved.getTime(), "minute");
+  }
+  return formatTime(ms + (before - floorTo(before, precision)), "minute");
+}
+
 // ------------------------------------------------------------------------------ labels
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];

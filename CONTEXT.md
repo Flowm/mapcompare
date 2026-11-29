@@ -53,6 +53,10 @@ Layer at different Times is a Comparison in its own right.
 
 Each Pane has its own Time. A Pane that never chose one shows the Layer's latest.
 
+The satellite Panes can be **synced**: then they share one moment, and a Time chosen on any of
+them is shown on all of them, each at its own Precision. Basemaps keep their own Time. Copying a
+Time to every Pane once is not syncing: afterwards each Pane moves on its own again.
+
 _Avoid_: variant, date, vintage (as the general term; a vintage is one kind of Time).
 
 ## Period
