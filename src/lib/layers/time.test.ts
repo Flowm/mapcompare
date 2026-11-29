@@ -18,6 +18,7 @@ import {
   endedOn,
   formatTime,
   hasTimeOnDay,
+  momentAfter,
   timeAt,
   humanTime,
   latestTime,
@@ -351,5 +352,27 @@ describe("cadence and ending", () => {
   it("never ends a list of vintages", () => {
     const spec: TimeSpec = { precision: "year", label: "Vintage", values: [{ time: "2018" }] };
     expect(endedOn(declaredDomain(spec, new Date()), spec, new Date("2040-01-01"))).toBeUndefined();
+  });
+});
+
+describe("momentAfter", () => {
+  it("takes a frame as it is", () => {
+    expect(momentAfter("2026-11-13T18:40Z", "2026-11-13T18:50Z", "minute")).toBe("2026-11-13T18:50Z");
+  });
+
+  it("moves the day and keeps the time of day when a daily Layer steps", () => {
+    expect(momentAfter("2026-11-13T18:40Z", "2026-11-14", "day")).toBe("2026-11-14T18:40Z");
+  });
+
+  it("moves the year and keeps the date when a yearly Layer steps", () => {
+    expect(momentAfter("2026-11-13T18:40Z", "2024", "year")).toBe("2024-11-13T18:40Z");
+  });
+
+  it("starts at the Time itself when there is no moment yet", () => {
+    expect(momentAfter(undefined, "2026-11-14", "day")).toBe("2026-11-14T00:00Z");
+  });
+
+  it("follows the latest when the Time does", () => {
+    expect(momentAfter("2026-11-13T18:40Z", undefined, "day")).toBeUndefined();
   });
 });

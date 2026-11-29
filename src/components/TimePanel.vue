@@ -47,7 +47,7 @@ const props = defineProps<{ layer: Layer; domain: TimeDomain; resolved: Resolved
 const emit = defineEmits<{ update: [time: string | undefined]; done: [] }>();
 
 const { now } = useClock();
-const { panes, showTimeOnEveryPane } = useAppState();
+const { panes, showTimeOnEveryPane, timesSynced, syncTimes, unsyncTimes } = useAppState();
 /** TimeControl only opens the panel for a Layer with Times. */
 const spec = computed(() => props.layer.time!);
 
@@ -203,18 +203,24 @@ const shortcuts = computed(() => {
 
 // ------------------------------------------------------------------------------ every pane
 
-/**
- * Offered from a satellite pane, and only when another satellite pane has Times to set. Following,
- * it is offered only while some satellite pane is fixed: when they all follow it would do nothing.
- */
-const canMatch = computed(() => {
-  if (!showsMoment(props.layer)) return false;
-  const matchable = panes.value.filter((p) => {
+/** The satellite panes, which are the ones a moment can be shown on. */
+const matchable = computed(() =>
+  panes.value.filter((p) => {
     const layer = findLayer(p.layerId);
     return layer !== undefined && showsMoment(layer);
-  });
-  return matchable.length > 1 && (!props.following || matchable.some((p) => p.time !== undefined));
-});
+  }),
+);
+
+/** Syncing is offered from a satellite pane while another has Times to share, and always turned off where it was turned on. */
+const canSync = computed(() => showsMoment(props.layer) && (matchable.value.length > 1 || timesSynced.value));
+
+/**
+ * Copying once is offered while not synced, when it would change something: following, only while
+ * some satellite pane is fixed.
+ */
+const canMatch = computed(
+  () => !timesSynced.value && showsMoment(props.layer) && matchable.value.length > 1 && (!props.following || matchable.value.some((p) => p.time !== undefined)),
+);
 
 /** Following the latest is what gets shared when this pane follows it; otherwise the moment on screen. */
 const everyPane = computed(() =>
@@ -230,6 +236,12 @@ const everyPane = computed(() =>
 function showOnEveryPane() {
   showTimeOnEveryPane(props.following ? undefined : props.resolved.time);
   emit("done");
+}
+
+/** Turned on from this pane, every satellite pane starts at its Time. */
+function setSynced(on: boolean) {
+  if (on) syncTimes(props.following ? undefined : props.resolved.time);
+  else unsyncTimes();
 }
 </script>
 
@@ -370,6 +382,19 @@ function showOnEveryPane() {
         <UButton size="xs" color="neutral" variant="outline" :icon="everyPane.icon" :label="everyPane.label" class="w-full justify-center" @click="showOnEveryPane" />
         <p class="text-dimmed mt-1 text-[10px] leading-snug">{{ everyPane.note }}</p>
       </div>
+      <USwitch
+        v-if="canSync"
+        size="xs"
+        :model-value="timesSynced"
+        label="Keep satellite panes in sync"
+        :description="
+          timesSynced
+            ? 'A time chosen on any satellite pane, with the keys too, moves them all. Basemaps keep their Time.'
+            : 'Every satellite pane takes this time, and keeps following whichever one changes.'
+        "
+        :ui="{ label: 'text-xs', description: 'text-dimmed text-[10px] leading-snug' }"
+        @update:model-value="setSynced"
+      />
     </div>
   </div>
 </template>

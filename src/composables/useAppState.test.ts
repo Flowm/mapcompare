@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { nextTick } from "vue";
 
 import { xyzCandidate } from "@/lib/layers/addedInspect";
@@ -123,6 +123,58 @@ describe("panes", () => {
     state.setPaneLayer(2, { layerId: "eox.s2cloudless", time: "2020" });
     state.showTimeOnEveryPane(undefined);
     expect(state.panes.value).toStrictEqual([{ layerId: "gibs.goes.east" }, { layerId: "gibs.viirs.noaa20" }, { layerId: "eox.s2cloudless", time: "2020" }]);
+  });
+
+  describe("with the Times synced", () => {
+    afterEach(() => state.unsyncTimes());
+
+    function syncedDeck() {
+      state.setMode("g3");
+      state.setPaneLayer(0, { layerId: "gibs.goes.east" });
+      state.setPaneLayer(1, { layerId: "gibs.viirs.noaa20" });
+      state.setPaneLayer(2, { layerId: "esri.wayback", time: "2019-12-12" });
+      state.syncTimes("2026-11-13T18:40Z");
+    }
+
+    it("starts every satellite pane at the moment it was turned on with", () => {
+      syncedDeck();
+      expect(state.panes.value).toStrictEqual([
+        { layerId: "gibs.goes.east", time: "2026-11-13T18:40Z" },
+        { layerId: "gibs.viirs.noaa20", time: "2026-11-13" },
+        { layerId: "esri.wayback", time: "2019-12-12" },
+      ]);
+    });
+
+    it("moves every satellite pane when one pane's Time changes, and leaves basemaps alone", () => {
+      syncedDeck();
+      state.setPaneLayer(0, { layerId: "gibs.goes.east", time: "2026-11-14T06:10Z" });
+      expect(state.panes.value.map((p) => p.time)).toStrictEqual(["2026-11-14T06:10Z", "2026-11-14", "2019-12-12"]);
+    });
+
+    it("keeps the frames' time of day when a daily pane steps", () => {
+      syncedDeck();
+      state.setPaneLayer(1, { layerId: "gibs.viirs.noaa20", time: "2026-11-12" });
+      expect(state.panes.value.map((p) => p.time)).toStrictEqual(["2026-11-12T18:40Z", "2026-11-12", "2019-12-12"]);
+    });
+
+    it("follows the latest everywhere when one pane does", () => {
+      syncedDeck();
+      state.setPaneLayer(0, { layerId: "gibs.goes.east" });
+      expect(state.panes.value.map((p) => p.time)).toStrictEqual([undefined, undefined, "2019-12-12"]);
+    });
+
+    it("brings a satellite Layer put on a pane to the synced moment", () => {
+      syncedDeck();
+      state.setPaneLayer(2, { layerId: "gibs.modis.terra" });
+      expect(state.panes.value[2]).toStrictEqual({ layerId: "gibs.modis.terra", time: "2026-11-13" });
+    });
+
+    it("leaves the other panes where they are once turned off", () => {
+      syncedDeck();
+      state.unsyncTimes();
+      state.setPaneLayer(0, { layerId: "gibs.goes.east", time: "2026-11-14T06:10Z" });
+      expect(state.panes.value[1]!.time).toBe("2026-11-13");
+    });
   });
 
   it("ignores an out-of-range pane index rather than growing the deck", () => {

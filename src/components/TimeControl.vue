@@ -6,10 +6,11 @@ import { useEventListener } from "@vueuse/core";
 import { computed, ref } from "vue";
 
 import TimePanel from "@/components/TimePanel.vue";
+import { useAppState } from "@/composables/useAppState";
 import { isForeignKey, TIME_STEP_KEYS, timeStepForKey } from "@/composables/useKeyboardShortcuts";
 import { useTimeDomain } from "@/composables/useTimeDomain";
 import { useViewport } from "@/composables/useViewport";
-import { formatTime, humanTime, parseTime, resolveTime, timeAfter, timeBefore } from "@/lib/layers/time";
+import { formatTime, humanTime, parseTime, resolveTime, showsMoment, timeAfter, timeBefore } from "@/lib/layers/time";
 import type { Layer } from "@/lib/layers/types";
 
 /**
@@ -32,6 +33,9 @@ const props = defineProps<{ layer: Layer; time: string | undefined; dense?: bool
 const emit = defineEmits<{ update: [time: string | undefined] }>();
 
 const { isCompact } = useViewport();
+const { timesSynced } = useAppState();
+/** This pane's Time moves with the other satellite panes'. */
+const synced = computed(() => timesSynced.value && showsMoment(props.layer));
 const { domain: state } = useTimeDomain(computed(() => props.layer));
 
 /** Only an answer about this Layer: while a switch is in flight the control shows nothing stale. */
@@ -135,7 +139,7 @@ const overMap = computed(() => (props.dense ? "" : "bg-ink-950/85 backdrop-blur"
         :loading="status === 'loading'"
         :disabled="status === 'loading'"
         :class="[overMap, minWidth, dense && 'text-[10px]', 'justify-between tabular-nums']"
-        :aria-label="`${spec.label}: ${label.replace(/…$/, '')}${resolved ? (following ? ', following the latest' : ', fixed') : ''}. Choose another`"
+        :aria-label="`${spec.label}: ${label.replace(/…$/, '')}${resolved ? (following ? ', following the latest' : ', fixed') : ''}${synced ? ', in sync with the other satellite panes' : ''}. Choose another`"
       >
         <span class="truncate">{{ label }}</span>
         <!-- Which panes move on their own and which are fixed, readable across a whole deck. -->
@@ -143,6 +147,7 @@ const overMap = computed(() => (props.dense ? "" : "bg-ink-950/85 backdrop-blur"
           <span class="bg-primary size-1.5 rounded-full" />latest
         </span>
         <UIcon v-else-if="resolved" name="i-lucide-pin" class="text-muted size-3 shrink-0" aria-hidden="true" />
+        <UIcon v-if="resolved && synced" name="i-lucide-link" class="text-primary size-3 shrink-0" aria-hidden="true" />
       </UButton>
 
       <template #[panelSlot]>

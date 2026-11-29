@@ -3,7 +3,7 @@ import { computed, nextTick, ref, watch } from "vue";
 
 import type { Destination } from "@/lib/destination";
 import { DEFAULT_PANE_LAYERS } from "@/lib/layers/registry";
-import { showsMoment, timeAt, upgradeLegacyTime } from "@/lib/layers/time";
+import { momentAfter, showsMoment, timeAt, upgradeLegacyTime } from "@/lib/layers/time";
 import { type PaneLayer, paneLayer } from "@/lib/layers/types";
 import { type Mode, paneCountFor } from "@/lib/mode";
 import type { Projection } from "@/lib/projection";
@@ -79,6 +79,20 @@ const labels = ref(initial.labels);
 
 /** Flat map or globe, for every pane at once. Global for the same reason as the labels. */
 const projection = ref<Projection>(initial.projection);
+
+/**
+ * Whether the satellite panes keep one Time between them: a Time chosen on any of them, by the
+ * panel, ◀ ▶ or `,` and `.`, is shown on all of them. For this session only, like blink: a link
+ * already carries every pane's Time, and the panes it opens on agree or do not by themselves.
+ */
+const timesSynced = ref(false);
+
+/**
+ * The moment the synced panes show, kept to the minute even when the last pane to change was a
+ * daily one, so stepping VIIRS a day keeps GOES-East at its time of day rather than at midnight.
+ * Undefined follows the latest.
+ */
+let syncedMoment: string | undefined;
 
 // Hand the URL's camera to its owner. No pane exists yet, so this only establishes the group's
 // authoritative camera, which every pane is then seeded from as it registers.
@@ -168,6 +182,27 @@ function reconcilePanes(next: Mode): void {
 }
 
 /**
+ * Gives every satellite pane the same Time. A moment is shown on each at its own precision, so
+ * GOES-East and Meteosat show the same instant and a daily Layer shows that day, and every one is
+ * pinned, the pane it came from included: following the latest on one would let it drift away from
+ * the rest. No moment means every pane follows the latest, each to its own newest picture, rather
+ * than all being pinned to this minute's.
+ *
+ * Basemaps keep their own Time: see showsMoment.
+ */
+function showOnEveryPane(moment: string | undefined): void {
+  panes.value.forEach((pane, index) => {
+    const layer = findLayer(pane.layerId);
+    if (!layer || !showsMoment(layer)) return;
+    const time = moment === undefined ? undefined : timeAt(moment, layer.time.precision);
+    if (moment !== undefined && time === undefined) return;
+    if (pane.time === time) return;
+    panes.value[index] = paneLayer(pane.layerId, time);
+    remembered.value[index] = paneLayer(pane.layerId, time);
+  });
+}
+
+/**
  * Applies a whole snapshot. Used for popstate, which must move the maps rather than merely record a
  * new camera — `useCamera` is the authority on where panes are.
  *
@@ -225,6 +260,8 @@ export function useAppState() {
       if (next === mode.value) return;
       reconcilePanes(next);
       applyMode(next);
+      // A pane the deck grows back brings the Time it had when it was hidden.
+      if (timesSynced.value) showOnEveryPane(syncedMoment);
     },
 
     setSwipe(position: number) {
@@ -240,30 +277,44 @@ export function useAppState() {
       blinkTopVisible.value = !blinkTopVisible.value;
     },
 
+    /**
+     * While the Times are synced, a new Time on a satellite pane moves every satellite pane, and a
+     * satellite Layer put on a pane joins the others at their Time.
+     */
     setPaneLayer(index: number, layer: PaneLayer) {
       if (index < 0 || index >= panes.value.length) return;
+      const before = panes.value[index]!;
       panes.value[index] = clonePaneLayer(layer);
       remembered.value[index] = clonePaneLayer(layer);
+
+      if (!timesSynced.value) return;
+      const shown = findLayer(layer.layerId);
+      if (!shown || !showsMoment(shown)) return;
+      if (before.layerId === layer.layerId) {
+        if (before.time === layer.time) return;
+        syncedMoment = momentAfter(syncedMoment, layer.time, shown.time.precision);
+      }
+      showOnEveryPane(syncedMoment);
     },
 
-    /**
-     * Gives every satellite pane the same Time as one pane. A moment is shown on each at its own
-     * precision, so GOES-East and Meteosat show the same instant and a daily Layer shows that day,
-     * and every one is pinned, the pane it came from included: following the latest on one would let
-     * it drift away from the rest. No moment means the source follows the latest, and then so does
-     * every pane, each to its own newest picture, rather than all being pinned to this minute's.
-     *
-     * Basemaps keep their own Time: see showsMoment.
-     */
+    /** Shows one moment on every satellite pane, once. See showOnEveryPane. */
     showTimeOnEveryPane(moment: string | undefined) {
-      panes.value.forEach((pane, index) => {
-        const layer = findLayer(pane.layerId);
-        if (!layer || !showsMoment(layer)) return;
-        const time = moment === undefined ? undefined : timeAt(moment, layer.time.precision);
-        if (moment !== undefined && time === undefined) return;
-        panes.value[index] = paneLayer(pane.layerId, time);
-        remembered.value[index] = paneLayer(pane.layerId, time);
-      });
+      if (timesSynced.value) syncedMoment = moment;
+      showOnEveryPane(moment);
+    },
+
+    timesSynced: computed(() => timesSynced.value),
+
+    /** Starts keeping every satellite pane at `moment`, the Time of the pane it was turned on from. */
+    syncTimes(moment: string | undefined) {
+      timesSynced.value = true;
+      syncedMoment = moment;
+      showOnEveryPane(moment);
+    },
+
+    /** Stops syncing. Every pane keeps the Time it shows. */
+    unsyncTimes() {
+      timesSynced.value = false;
     },
 
     /** Swaps two panes, which is the quickest way to re-read a swipe comparison. */
