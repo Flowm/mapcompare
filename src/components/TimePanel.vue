@@ -73,30 +73,39 @@ function chooseAndClose(time: string | undefined) {
 }
 
 /**
- * Following or fixed, said as a state with the one action that changes it. A switch read the same
- * either way, and turning it off changed nothing visible: fixing keeps the picture on screen. The
- * fixed state leads with the newest picture, which is why anyone opens it.
+ * Following or fixed, said by one chip beside the Time it describes, which is also the action that
+ * changes it. Fixed on an older picture is the one state worth colour: it says a newer one exists
+ * and goes to it.
  */
 const isNewest = computed(() => current.value !== undefined && current.value === latest.value);
-const followStatus = computed(() => {
+const followChip = computed(() => {
   if (props.following) {
     return {
-      title: "Following the latest",
-      note: "Updates as new pictures arrive. A shared link shows whatever is newest when it is opened.",
-      action: { label: "Keep this picture", icon: "i-lucide-pin", color: "neutral" as const, variant: "outline" as const, time: props.resolved.time },
+      label: "Latest",
+      icon: "i-lucide-radio",
+      color: "primary" as const,
+      variant: "soft" as const,
+      time: props.resolved.time,
+      tip: "Following the latest: updates as new pictures arrive, and a shared link shows whatever is newest. Click to keep this picture.",
     };
   }
   if (isNewest.value) {
     return {
-      title: "Fixed",
-      note: "This is still the newest picture. A shared link keeps showing it.",
-      action: { label: "Follow the latest", icon: "i-lucide-radio", color: "neutral" as const, variant: "outline" as const, time: undefined },
+      label: "Fixed",
+      icon: "i-lucide-pin",
+      color: "neutral" as const,
+      variant: "outline" as const,
+      time: undefined,
+      tip: "Fixed on the newest picture: a shared link keeps showing it. Click to follow the latest.",
     };
   }
   return {
-    title: "Fixed",
-    note: `Newest is ${humanTime(latestLabel.value)} (${ago(latestLabel.value)}).`,
-    action: { label: "Go to latest", icon: "i-lucide-skip-forward", color: "primary" as const, variant: "solid" as const, time: undefined },
+    label: "Go to latest",
+    icon: "i-lucide-skip-forward",
+    color: "primary" as const,
+    variant: "solid" as const,
+    time: undefined,
+    tip: `Fixed. Newest is ${humanTime(latestLabel.value)} (${ago(latestLabel.value)}). Click to follow the latest.`,
   };
 });
 
@@ -222,15 +231,17 @@ const canMatch = computed(
   () => !timesSynced.value && showsMoment(props.layer) && matchable.value.length > 1 && (!props.following || matchable.value.some((p) => p.time !== undefined)),
 );
 
+/** The other satellite panes a copy or sync reaches, counted for the buttons. */
+const others = computed(() => {
+  const n = Math.max(0, matchable.value.length - 1);
+  return `${n} pane${n === 1 ? "" : "s"}`;
+});
+
 /** Following the latest is what gets shared when this pane follows it; otherwise the moment on screen. */
-const everyPane = computed(() =>
+const applyTip = computed(() =>
   props.following
-    ? { label: "Follow the latest on every pane", icon: "i-lucide-radio", note: "Each satellite pane follows its own newest picture. Basemaps keep their Time." }
-    : {
-        label: "Show this time on every pane",
-        icon: "i-lucide-copy",
-        note: "Each satellite pane shows its own picture of this moment and stops following the latest. Basemaps keep their Time.",
-      },
+    ? "Once: each other satellite pane follows its own newest picture."
+    : "Once: each other satellite pane shows its own picture of this moment and stops following the latest.",
 );
 
 function showOnEveryPane() {
@@ -247,10 +258,24 @@ function setSynced(on: boolean) {
 
 <template>
   <div class="w-full space-y-3 p-3 sm:w-[19rem]">
-    <div>
-      <p class="text-muted text-[10px] font-semibold tracking-wide uppercase">{{ spec.label }}</p>
-      <p class="text-highlighted text-sm font-medium tabular-nums">{{ humanTime(resolved.time) }}</p>
-      <p class="text-muted text-[11px]">{{ ago(resolved.time) }}</p>
+    <div class="flex items-start justify-between gap-2">
+      <div>
+        <p class="text-muted text-[10px] font-semibold tracking-wide uppercase">{{ spec.label }}</p>
+        <p class="text-highlighted text-sm font-medium tabular-nums">{{ humanTime(resolved.time) }}</p>
+        <p class="text-muted text-[11px]">{{ ago(resolved.time) }}</p>
+      </div>
+      <UTooltip :text="followChip.tip">
+        <UButton
+          size="xs"
+          :color="followChip.color"
+          :variant="followChip.variant"
+          :icon="followChip.icon"
+          :label="followChip.label"
+          :aria-label="followChip.tip"
+          class="shrink-0 pointer-coarse:py-1.5"
+          @click="choose(followChip.time)"
+        />
+      </UTooltip>
     </div>
 
     <!-- Vintages and snapshots: every one, with its age. -->
@@ -355,46 +380,37 @@ function setSynced(on: boolean) {
       </div>
     </div>
 
-    <!-- Below the picking, beside the other "what happens to this pane" choice: picking a time
-         fixes the pane anyway, so this is where the result is read and undone. -->
-    <div class="border-default space-y-3 border-t pt-3">
-      <div class="border-default rounded border p-2.5">
-        <p class="flex items-center gap-1.5 text-xs">
-          <span v-if="following" class="bg-primary size-1.5 shrink-0 rounded-full" aria-hidden="true" />
-          <UIcon v-else name="i-lucide-pin" class="text-toned size-3.5 shrink-0" aria-hidden="true" />
-          <span class="text-highlighted font-medium">{{ followStatus.title }}</span>
-        </p>
-        <p class="text-muted mt-0.5 text-[11px] leading-snug">{{ followStatus.note }}</p>
-        <UButton
-          size="xs"
-          :color="followStatus.action.color"
-          :variant="followStatus.action.variant"
-          :icon="followStatus.action.icon"
-          :label="followStatus.action.label"
-          class="mt-2 w-full justify-center pointer-coarse:py-1.5"
-          @click="choose(followStatus.action.time)"
-        />
+    <!-- The other satellite panes: the same moment everywhere, GOES-East beside Meteosat at one
+         instant, once or for as long as the panes stay synced. Basemaps keep their own Time. -->
+    <div v-if="canSync" class="border-default space-y-1.5 border-t pt-3">
+      <div class="flex gap-1.5">
+        <UTooltip v-if="!timesSynced" :text="applyTip">
+          <UButton
+            size="xs"
+            color="neutral"
+            variant="outline"
+            icon="i-lucide-copy"
+            :label="`Apply to ${others}`"
+            :disabled="!canMatch"
+            class="flex-1 justify-center pointer-coarse:py-1.5"
+            @click="showOnEveryPane"
+          />
+        </UTooltip>
+        <UTooltip :text="timesSynced ? 'Click to let each pane keep its own Time again.' : 'Every satellite pane takes this Time, and moves whenever any of them changes.'">
+          <UButton
+            size="xs"
+            v-bind="pressed(timesSynced, 'soft')"
+            icon="i-lucide-link"
+            :label="timesSynced ? `In sync with ${others}` : 'Keep in sync'"
+            class="flex-1 justify-center pointer-coarse:py-1.5"
+            @click="setSynced(!timesSynced)"
+          />
+        </UTooltip>
       </div>
-
-      <!-- The same moment everywhere: GOES-East beside Meteosat at one instant, or a daily swath
-         beside the geostationary frame of that morning. -->
-      <div v-if="canMatch">
-        <UButton size="xs" color="neutral" variant="outline" :icon="everyPane.icon" :label="everyPane.label" class="w-full justify-center" @click="showOnEveryPane" />
-        <p class="text-dimmed mt-1 text-[10px] leading-snug">{{ everyPane.note }}</p>
-      </div>
-      <USwitch
-        v-if="canSync"
-        size="xs"
-        :model-value="timesSynced"
-        label="Keep satellite panes in sync"
-        :description="
-          timesSynced
-            ? 'A time chosen on any satellite pane, with the keys too, moves them all. Basemaps keep their Time.'
-            : 'Every satellite pane takes this time, and keeps following whichever one changes.'
-        "
-        :ui="{ label: 'text-xs', description: 'text-dimmed text-[10px] leading-snug' }"
-        @update:model-value="setSynced"
-      />
+      <p class="text-dimmed text-[10px] leading-snug">
+        {{ timesSynced ? "A Time chosen on any satellite pane moves them all." : "Apply copies this Time once; sync keeps them together." }}
+        Basemaps keep their Time.
+      </p>
     </div>
   </div>
 </template>
