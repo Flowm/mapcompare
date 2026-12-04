@@ -41,9 +41,6 @@ export function usePaneTiles(map: ShallowRef<MapLibreMap | undefined>) {
           const status = (event as { error?: { status?: number } }).error?.status;
           if (typeof status === "number" && status >= 400) failed.value += 1;
         }),
-        // A style swap replaces every source, so the previous layer's failures no longer describe
-        // what is on screen.
-        instance.on("styledata", () => (failed.value = 0)),
       ];
     },
     { immediate: true },
@@ -51,5 +48,15 @@ export function usePaneTiles(map: ShallowRef<MapLibreMap | undefined>) {
 
   onScopeDispose(detach);
 
-  return { failed };
+  /**
+   * Called by the pane as it starts fetching a different picture, since the failures so far no
+   * longer describe what will be on screen. Not tied to `styledata`: a double-buffered Time step
+   * fires that as it adds and removes layers, and resetting then would wipe the new Time's own
+   * refusals, which is exactly how a bad key shows itself.
+   */
+  function reset() {
+    failed.value = 0;
+  }
+
+  return { failed, reset };
 }
