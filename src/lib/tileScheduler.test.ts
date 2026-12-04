@@ -15,7 +15,7 @@ function deferred(started: string[], key: string) {
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 describe("createTileScheduler", () => {
-  it("runs no more than its concurrency at once, the newest wanted tile first", async () => {
+  it("runs no more than its concurrency at once, wanted tiles in the order asked for", async () => {
     const started: string[] = [];
     const scheduler = createTileScheduler({ concurrency: 1, backgroundLimit: 10 });
     const a = deferred(started, "a");
@@ -26,10 +26,10 @@ describe("createTileScheduler", () => {
     expect(started).toStrictEqual(["a"]);
     a.finish();
     await flush();
-    expect(started).toStrictEqual(["a", "c"]);
-    c.finish();
-    await flush();
+    expect(started).toStrictEqual(["a", "b"]);
     b.finish();
+    await flush();
+    c.finish();
     expect(await done).toStrictEqual(["a", "b", "c"]);
   });
 

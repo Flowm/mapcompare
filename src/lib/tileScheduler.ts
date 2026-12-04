@@ -1,6 +1,6 @@
 /**
- * Runs tile work with a concurrency limit, the newest wanted tile first, and turns abandoned work
- * into preloading instead of a backlog.
+ * Runs tile work with a concurrency limit, wanted tiles in the order asked for, and turns abandoned
+ * work into preloading instead of a backlog.
  *
  * Made for the COG protocol, which ignores MapLibre's abort signal. MapLibre holds one of its 16
  * image slots until a protocol's promise settles, so stepping quickly through a COG Layer's Times
@@ -9,9 +9,10 @@
  * carries on at low priority: what it fetches and decodes lands in the protocol's own tile cache,
  * so a Time stepped through once is quick to come back to.
  *
- * Wanted work always runs before abandoned work, and the newest of each first: the tiles of the
- * Time just stepped to are the ones the user is waiting for, and the Times nearest it are the ones
- * most likely to be stepped back to.
+ * Wanted work always runs before abandoned work. Wanted work runs oldest first: a pane loads more
+ * than one Time at once while stepping (see `styleApplier.ts`), and the oldest is the next picture
+ * it will show, so serving the newest first would hold every picture back until the last. Abandoned
+ * work runs newest first, since the Times nearest the current one are the likeliest to come back to.
  */
 
 export interface TileSchedulerOptions {
@@ -48,8 +49,12 @@ export function createTileScheduler({ concurrency, backgroundLimit }: TileSchedu
   let running = 0;
   let counter = 0;
 
-  /** Wanted before abandoned, then newest first. */
-  const outranks = (a: Job, b: Job) => ((a.waiter !== undefined) !== (b.waiter !== undefined) ? a.waiter !== undefined : a.order > b.order);
+  /** Wanted before abandoned; wanted oldest first, abandoned newest first. */
+  const outranks = (a: Job, b: Job) => {
+    const wanted = a.waiter !== undefined;
+    if (wanted !== (b.waiter !== undefined)) return wanted;
+    return wanted ? a.order < b.order : a.order > b.order;
+  };
 
   function next(): Job | undefined {
     let best: Job | undefined;

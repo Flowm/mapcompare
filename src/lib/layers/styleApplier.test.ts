@@ -32,11 +32,14 @@ class FakeMap implements ApplierMap {
   getLayer(id: string) {
     return this.layers.find((l) => l.id === id);
   }
+  // Like MapLibre, adding and removing a source fires `sourcedata` before the call returns.
   addSource(id: string, source: SourceSpecification) {
     this.sources.set(id, source);
+    this.emit();
   }
   removeSource(id: string) {
-    this.sources.delete(id);
+    if (!this.sources.delete(id)) throw new Error(`There is no source with this ID=${id}`);
+    this.emit();
   }
   addLayer(layer: LayerSpecification, beforeId?: string) {
     const index = beforeId ? this.layers.findIndex((l) => l.id === beforeId) : -1;
@@ -44,6 +47,7 @@ class FakeMap implements ApplierMap {
     else this.layers.splice(index, 0, layer);
   }
   removeLayer(id: string) {
+    if (!this.getLayer(id)) throw new Error(`Cannot remove non-existing layer "${id}".`);
     this.layers = this.layers.filter((l) => l.id !== id);
   }
   setPaintProperty(id: string, name: string, value: unknown) {
@@ -51,6 +55,7 @@ class FakeMap implements ApplierMap {
     layer.paint = { ...layer.paint, [name]: value };
   }
   isSourceLoaded(id: string) {
+    if (!this.sources.has(id)) throw new Error(`There is no tile manager with ID '${id}'`);
     return this.loaded.has(id);
   }
   on(_: "sourcedata", listener: () => void) {
@@ -62,6 +67,9 @@ class FakeMap implements ApplierMap {
   /** Marks a source's tiles as all arrived and tells whoever listens. */
   finish(id: string) {
     this.loaded.add(id);
+    this.emit();
+  }
+  private emit() {
     for (const listener of this.listeners) listener();
   }
   get listening() {
@@ -113,15 +121,84 @@ describe("createStyleApplier", () => {
     expect(map.listening).toBe(0);
   });
 
-  it("drops a Time still loading when the next step arrives, so held keys never stack buffers", () => {
+  const ids = () => map.layers.map((l) => l.id);
+  const B = BASEMAP_LAYER_ID;
+  const S = BASEMAP_SOURCE_ID;
+
+  it("keeps the oldest Time loading at the limit and replaces the previous target", () => {
     applier.apply(eoxAt("2019"), "2019");
     applier.apply(eoxAt("2020"), "2020");
     applier.apply(eoxAt("2021"), "2021");
-    expect(map.layers.map((l) => l.id)).toStrictEqual([`${BASEMAP_LAYER_ID}~2`, BASEMAP_LAYER_ID]);
-    expect(map.sources.has(`${BASEMAP_SOURCE_ID}~1`)).toBe(false);
+    expect(ids()).toStrictEqual([`${B}~1`, `${B}~2`, B]);
+    applier.apply(eoxAt("2022"), "2022");
+    // 2021 was the target and is replaced; 2020 is furthest along and stays.
+    expect(ids()).toStrictEqual([`${B}~1`, `${B}~3`, B]);
+    expect(map.sources.has(`${S}~2`)).toBe(false);
+  });
 
-    map.finish(`${BASEMAP_SOURCE_ID}~2`);
+  it("shows a Time on the way as soon as it has loaded, and keeps loading the target", () => {
+    applier.apply(eoxAt("2019"), "2019");
+    applier.apply(eoxAt("2020"), "2020");
+    applier.apply(eoxAt("2021"), "2021");
+    map.finish(`${S}~1`);
+    expect(shown).toStrictEqual(["2019", "2020"]);
+    expect(ids()).toStrictEqual([`${B}~1`, `${B}~2`]);
+    expect(pending).toStrictEqual([true]);
+
+    map.finish(`${S}~2`);
+    expect(shown).toStrictEqual(["2019", "2020", "2021"]);
+    expect(ids()).toStrictEqual([`${B}~2`]);
+    expect(pending).toStrictEqual([true, false]);
+    expect(map.listening).toBe(0);
+  });
+
+  it("survives MapLibre firing sourcedata from inside its own calls, and stays in step after", () => {
+    applier.apply(eoxAt("2019"), "2019");
+    applier.apply(eoxAt("2020"), "2020");
+    applier.apply(eoxAt("2021"), "2021");
+    // Both loaded: the commit's own removeSource fires sourcedata while it is still swapping.
+    map.loaded.add(`${S}~1`);
+    map.finish(`${S}~2`);
     expect(shown).toStrictEqual(["2019", "2021"]);
+    expect(ids()).toStrictEqual([`${B}~2`]);
+
+    applier.apply(eoxAt("2022"), "2022");
+    map.finish(`${S}~3`);
+    expect(ids()).toStrictEqual([`${B}~3`]);
+    expect(shown.at(-1)).toBe("2022");
+    expect(map.setStyles).toHaveLength(1);
+  });
+
+  it("drops the Times asked for before one that loads first", () => {
+    applier.apply(eoxAt("2019"), "2019");
+    applier.apply(eoxAt("2020"), "2020");
+    applier.apply(eoxAt("2021"), "2021");
+    map.finish(`${S}~2`);
+    expect(shown).toStrictEqual(["2019", "2021"]);
+    expect(ids()).toStrictEqual([`${B}~2`]);
+    expect([...map.sources.keys()]).toStrictEqual([`${S}~2`]);
+  });
+
+  it("keeps only the Time stepped back to when it is already loading", () => {
+    applier.apply(eoxAt("2019"), "2019");
+    applier.apply(eoxAt("2020"), "2020");
+    applier.apply(eoxAt("2021"), "2021");
+    applier.apply(eoxAt("2020"), "2020 again");
+    expect(ids()).toStrictEqual([`${B}~1`, B]);
+    map.finish(`${S}~1`);
+    expect(shown).toStrictEqual(["2019", "2020 again"]);
+  });
+
+  it("with one buffer, abandons the Time loading on every step", () => {
+    const single = new FakeMap();
+    const seen: string[] = [];
+    const one = createStyleApplier<string>(single, { onShown: (t) => seen.push(t), maxBuffers: 1 });
+    one.apply(eoxAt("2019"), "2019");
+    one.apply(eoxAt("2020"), "2020");
+    one.apply(eoxAt("2021"), "2021");
+    expect(single.layers.map((l) => l.id)).toStrictEqual([`${B}~2`, B]);
+    single.finish(`${S}~2`);
+    expect(seen).toStrictEqual(["2019", "2021"]);
   });
 
   it("drops the Time loading when stepping back to the one on screen, with no new buffer", () => {
