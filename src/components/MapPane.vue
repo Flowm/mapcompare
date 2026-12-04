@@ -11,8 +11,9 @@ import { findLayer } from "@/composables/useCatalogue";
 import { useDialogs } from "@/composables/useDialogs";
 import { useDisplaySettings } from "@/composables/useDisplaySettings";
 import { usePaneTiles } from "@/composables/usePaneTiles";
-import { useResolvedStyle } from "@/composables/useResolvedStyle";
+import { type ResolvedStyle, useResolvedStyle } from "@/composables/useResolvedStyle";
 import { ZOOM_LIMITS } from "@/lib/camera";
+import { createStyleApplier } from "@/lib/layers/styleApplier";
 import type { PaneLayer } from "@/lib/layers/types";
 import { applyProjection } from "@/lib/projection";
 
@@ -41,14 +42,28 @@ const { openKeys } = useDialogs();
 const layerRef = computed(() => props.layer);
 const { resolved } = useResolvedStyle(layerRef);
 const layerDef = computed(() => findLayer(props.layer.layerId));
-const { failed } = usePaneTiles(map);
+const { failed, reset: resetFailed } = usePaneTiles(map);
+
+type Ready = Extract<ResolvedStyle, { state: "ready" }>;
+
+/**
+ * The resolution the map is actually drawing. It trails `resolved` while a new Time loads behind
+ * the picture on screen (see `createStyleApplier`), and the chip and the credit must describe the
+ * picture, not the request.
+ */
+const shown = shallowRef<Ready>();
+/** A new Time is loading behind the one on screen. */
+const swapping = ref(false);
+
+/** Only while the pane is ready: a pane blocked on a key or an error shows no Time and no credit. */
+const onScreen = computed(() => (resolved.value.state === "ready" ? shown.value : undefined));
 
 /**
  * The credit for what is actually applied. Decided by `useResolvedStyle` rather than re-derived
  * here, because only that module knows which Layers ended up on screen — a pane's own Layer
  * plus the label overlay, whose credit is nowhere in the style document to be read back.
  */
-const appliedCredit = computed(() => (resolved.value.state === "ready" ? resolved.value.credit : undefined));
+const appliedCredit = computed(() => onScreen.value?.credit);
 
 /** One owner for which side the chrome sits on, since both the container and the credit need it. */
 const chromeSide = computed(() => (props.side === "left" ? "left" : "right"));
@@ -58,10 +73,11 @@ const chromeSide = computed(() => (props.side === "left" ? "left" : "right"));
  * `layer.time` is only the *request* — usually absent, since a URL that pins no Time means
  * "latest" — so deriving the chip from it could never name the picture being compared.
  */
-const appliedTime = computed(() => (resolved.value.state === "ready" ? resolved.value.time : undefined));
-const ended = computed(() => (resolved.value.state === "ready" ? resolved.value.ended : undefined));
+const appliedTime = computed(() => onScreen.value?.time);
+const ended = computed(() => onScreen.value?.ended);
 
 let unregister: (() => void) | undefined;
+let applier: ReturnType<typeof createStyleApplier<Ready>> | undefined;
 
 onMounted(() => {
   if (!container.value) return;
@@ -108,6 +124,12 @@ onMounted(() => {
     refreshExpiredTiles: true,
   });
 
+  applier = createStyleApplier<Ready>(instance, {
+    onShown: (state) => (shown.value = state),
+    onPending: (pending) => (swapping.value = pending),
+    // The refusals counted so far were for the picture being replaced.
+    onReplace: resetFailed,
+  });
   map.value = instance;
   // Declared plainly rather than cast. MapLibre's Map satisfies SyncableMap structurally, so a
   // future maplibre release that changes `jumpTo` or `on`'s shape is a compile error here — which
@@ -120,20 +142,23 @@ onBeforeUnmount(() => {
   // reach a broadcast that touches a half-destroyed map.
   unregister?.();
   unregister = undefined;
+  applier?.dispose();
+  applier = undefined;
   map.value?.remove();
   map.value = undefined;
 });
 
 // The projection is applied here rather than in `useResolvedStyle`: it adds no source and no credit, so
 // toggling it needs no re-resolution, and MapLibre's style diff turns the toggle into a single
-// `setProjection` on the live map.
+// `setProjection` on the live map. A Time step is double-buffered rather than diffed; see
+// `createStyleApplier`.
 watch(
   [map, resolved, projection],
   () => {
     const instance = map.value;
     const state = resolved.value;
-    if (!instance || state.state !== "ready") return;
-    instance.setStyle(applyProjection(state.style, projection.value));
+    if (!instance || !applier || state.state !== "ready") return;
+    applier.apply(applyProjection(state.style, projection.value), state);
   },
   { immediate: true },
 );
@@ -173,7 +198,7 @@ useResizeObserver(container, () => map.value?.resize());
       :style="{ maxWidth: chromeMaxWidth ?? '100%' }"
     >
       <div v-if="layerDef" class="pointer-events-auto">
-        <PaneStatus :layer="layerDef" :time="appliedTime" :ended="ended" :failed-tiles="failed" />
+        <PaneStatus :layer="layerDef" :time="appliedTime" :ended="ended" :failed-tiles="failed" :loading="swapping" />
       </div>
       <!-- Only ever the credit for imagery actually on screen: `credit` rides the `ready` state, so
            a pane blocked on a missing key or a failed style shows no vendor mark. -->

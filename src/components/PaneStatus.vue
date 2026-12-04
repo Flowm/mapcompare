@@ -10,7 +10,17 @@ import type { Layer } from "@/lib/layers/types";
 import { SEVERITY_CLASSES } from "@/lib/severity";
 import { formatZoomFit, shortZoomFit, type ZoomFit, zoomFit, zoomSeverity } from "@/lib/zoomFit";
 
-const props = defineProps<{ layer: Layer; time: ResolvedTime | undefined; ended: string | undefined; failedTiles: number }>();
+const props = defineProps<{
+  layer: Layer;
+  time: ResolvedTime | undefined;
+  ended: string | undefined;
+  failedTiles: number;
+  /** Another Time is loading behind the one shown. `time` stays the one on screen until it lands. */
+  loading?: boolean;
+}>();
+
+/** Said by whichever Time chip is showing while another Time loads behind the picture. */
+const LOADING_NOTE = "Another time is loading. This picture stays until the new one has arrived in full, so the pane never shows two times at once.";
 
 const { camera } = useAppState();
 const { moveCamera } = useCamera();
@@ -66,13 +76,20 @@ function zoomToNative() {
          archive, or a day the satellite missed. Said, never silent; it replaces the plain Time
          chip so the shown Time is never stated twice. -->
     <StatusChip v-if="substitution" color="warning" mono>
+      <UIcon v-if="loading" name="i-lucide-loader-circle" class="size-[1em] shrink-0 animate-spin" />
       Requested {{ substitution.requested }}, showing {{ substitution.shown }}
-      <template #detail>{{ substitution.explanation }}</template>
+      <template #detail>
+        <p>{{ substitution.explanation }}</p>
+        <p v-if="loading">{{ LOADING_NOTE }}</p>
+      </template>
     </StatusChip>
+    <!-- The spinner is 1em, the chip's own line height, so a loading Time never makes the chip taller. -->
     <StatusChip v-else-if="shownTime" mono>
+      <UIcon v-if="loading" name="i-lucide-loader-circle" class="size-[1em] shrink-0 animate-spin" />
       {{ shownTime }}
       <template #detail>
         <p>The time of the picture this pane shows.</p>
+        <p v-if="loading">{{ LOADING_NOTE }}</p>
         <p v-if="layer.time">“latest” follows the newest picture instead of pinning this one, and a shared link keeps following it.</p>
       </template>
     </StatusChip>
