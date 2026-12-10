@@ -2,7 +2,7 @@
 // Imported rather than auto-registered: `<component :is>` needs the component objects themselves.
 import UDrawer from "@nuxt/ui/components/Drawer.vue";
 import UPopover from "@nuxt/ui/components/Popover.vue";
-import { computed, ref } from "vue";
+import { type Component, computed, ref } from "vue";
 
 import LayerPickerList from "@/components/LayerPickerList.vue";
 import TimeControl from "@/components/TimeControl.vue";
@@ -42,11 +42,13 @@ const isTarget = computed(() => props.index === Math.min(activePane.value, panes
 const open = ref(false);
 const current = computed(() => findLayer(props.layer.layerId));
 
+// `is` is a plain Component: typed as the Drawer | Popover union, vue-tsc would only accept slots
+// both share, and the template picks `#body` or `#content` from `isCompact`, which it cannot see.
 const surface = computed(() =>
   isCompact.value
-    ? { is: UDrawer, props: { title: `Layer for pane ${props.index + 1}`, ui: { body: "p-0 sm:p-0" } } }
+    ? { is: UDrawer as Component, props: { title: `Layer for pane ${props.index + 1}`, ui: { body: "p-0 sm:p-0" } } }
     : {
-        is: UPopover,
+        is: UPopover as Component,
         props: { content: { side: "bottom" as const, align: props.align === "right" ? ("end" as const) : ("start" as const), collisionPadding: 8 }, ui: { content: "w-[260px]" } },
       },
 );

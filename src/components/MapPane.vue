@@ -211,8 +211,7 @@ useResizeObserver(container, () => map.value?.resize());
       <div class="max-w-xs">
         <p class="text-ink-50 text-sm font-medium">{{ resolved.layerLabel }} needs an API key</p>
         <p class="text-muted mt-2 text-xs leading-relaxed">
-          Paste one to see it here. Keys stay in this browser. A site build can also set <code class="text-default font-mono">{{ resolved.key }}</code
-          >.
+          Paste one to see it here. Keys stay in this browser. A site build can also set <code class="text-default font-mono">{{ resolved.key }}</code>.
         </p>
         <UButton size="sm" icon="i-lucide-key-round" label="Add a key" class="mt-3" @click="openKeys(resolved.key)" />
         <a v-if="layerDef?.keyUrl" :href="layerDef.keyUrl" target="_blank" rel="noreferrer noopener" class="text-primary mt-2 block text-xs hover:underline">
@@ -229,9 +228,7 @@ useResizeObserver(container, () => map.value?.resize());
     </div>
 
     <div v-else-if="resolved.state === 'unknown-layer'" class="bg-ink-950/85 absolute inset-0 grid place-items-center p-6 text-center">
-      <p class="text-muted max-w-xs text-sm">
-        Unknown layer <code class="text-default font-mono">{{ resolved.layerId }}</code>
-      </p>
+      <p class="text-muted max-w-xs text-sm">Unknown layer <code class="text-default font-mono">{{ resolved.layerId }}</code></p>
     </div>
   </div>
 </template>
