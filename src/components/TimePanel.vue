@@ -206,7 +206,7 @@ const shortcuts = computed(() => {
     { label: "+1 d", name: "One day later", delta: DAY },
   ].map((s) => {
     const target = timeShiftedBy(props.domain, t, s.delta);
-    return { ...s, time: target === undefined ? undefined : formatTime(target, props.domain.precision) };
+    return Object.assign(s, { time: target === undefined ? undefined : formatTime(target, props.domain.precision) });
   });
 });
 

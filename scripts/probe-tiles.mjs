@@ -134,7 +134,7 @@ function timeSpec(body) {
     const file = readFileSync(new URL("../src/lib/layers/waybackReleases.ts", import.meta.url), "utf8");
     values = [...file.matchAll(/\{ time: "([^"]+)", param: "([^"]+)" \}/g)].map((m) => ({ time: m[1], param: m[2] }));
   } else if (block.includes("values:")) {
-    values = [...block.matchAll(/\{ time: "([^"]+)"(?:, param: "([^"]+)")? \}/g)].map((m) => ({ time: m[1], ...(m[2] ? { param: m[2] } : {}) }));
+    values = [...block.matchAll(/\{ time: "([^"]+)"(?:, param: "([^"]+)")? \}/g)].map((m) => (m[2] ? { time: m[1], param: m[2] } : { time: m[1] }));
   }
   const seriesBlock = /series: \{([^}]*)\}/.exec(block)?.[1];
   const series = seriesBlock && {
