@@ -28,7 +28,7 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 
-import { canDiscover, discoverTimes, wmsTemplate } from "../src/lib/layers/discovery.ts";
+import { canDiscover, discoverTimes, isStacAssetRef, readStacAsset, wmsTemplate } from "../src/lib/layers/discovery.ts";
 import { declaredTimeDomain, discoveredTimeDomain, endedOn, formatTime, latestTime, resolveTime } from "../src/lib/layers/time.ts";
 
 /**
@@ -327,7 +327,8 @@ for (const p of layers) {
   // A STAC Layer's pictures are COGs, read by range requests rather than as tiles.
   if (p.kind === "stac") {
     if (p.resolvedTime) {
-      const res = await fetch(p.resolvedTime.value, { headers: { Range: "bytes=0-1023", "User-Agent": "mapcompare-probe" } });
+      const cog = isStacAssetRef(p.resolvedTime.value) ? await readStacAsset(p.resolvedTime.value, text) : p.resolvedTime.value;
+      const res = await fetch(cog, { headers: { Range: "bytes=0-1023", "User-Agent": "mapcompare-probe" } });
       if (res.status !== 206) errors.push(`the newest COG answers ${res.status} to a range request, not 206 — the browser cannot read it`);
       if (res.headers.get("access-control-allow-origin") === null) notes.push("the COG response carries no CORS header; check it from a browser");
     }

@@ -28,7 +28,7 @@ export function fetchText(url: string): Promise<string> {
   if (cached) return cached;
   const pending = fetch(url).then(
     (res) => {
-      if (!res.ok) throw new Error(`${[res.status, res.statusText].filter(Boolean).join(" ")} from ${hostOf(url)}`);
+      if (!res.ok) throw Object.assign(new Error(`${[res.status, res.statusText].filter(Boolean).join(" ")} from ${hostOf(url)}`), { status: res.status });
       return res.text();
     },
     // A rejected fetch says only "Failed to fetch" (Chrome) or "Load failed" (Safari), and the
@@ -40,6 +40,15 @@ export function fetchText(url: string): Promise<string> {
   pending.catch(() => documents.delete(url));
   documents.set(url, pending);
   return pending;
+}
+
+/**
+ * Whether a failed read means there is nothing there, rather than that it could not be asked for.
+ * Object stores answer 403 for a file they do not have to anyone who may not list them.
+ */
+export function isGone(error: unknown): boolean {
+  const status = (error as { status?: number } | undefined)?.status;
+  return status === 403 || status === 404 || status === 410;
 }
 
 /** Test seam, and a way to force a refetch. */

@@ -1,7 +1,9 @@
 import { cogProtocol } from "@geomatico/maplibre-cog-protocol";
 import { addProtocol, setMaxParallelImageRequests } from "maplibre-gl";
 
+import { locatePicture } from "@/composables/useMissingPictures";
 import { COG_PROTOCOL } from "@/lib/layers/buildStyle";
+import { STAC_PROTOCOL } from "@/lib/layers/discovery";
 import { createTileScheduler } from "@/lib/tileScheduler";
 
 /**
@@ -26,6 +28,13 @@ addProtocol(COG_PROTOCOL, (params, abortController) => {
   if (params.type !== "image") return cogProtocol(params);
   return scheduler.run(params.url, () => cogProtocol(params), abortController.signal);
 });
+
+/**
+ * A STAC item is read as its source loads, here rather than in the pane, so a Time step stays one
+ * source swap. The TileJSON that comes back names the COG itself, so its tiles never pass through
+ * again.
+ */
+addProtocol(STAC_PROTOCOL, async (params) => cogProtocol({ ...params, url: `${COG_PROTOCOL}://${await locatePicture(params.url)}` }));
 
 /**
  * MapLibre only hands a protocol as many tiles as it has image slots, and drops the rest of its

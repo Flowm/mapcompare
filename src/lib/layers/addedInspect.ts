@@ -1,5 +1,5 @@
 import { ADDED_LIMITS, ADDED_PROVIDER, type AddedLayer, addedLayerId, type Bbox, isHttpUrl, isTileTemplate, TIME_LABELS } from "./added";
-import { stacItemUrls } from "./discovery";
+import { stacItemLinks } from "./discovery";
 import { parseTime } from "./time";
 import type { Licence, LicenceTier, TimePrecision, TimeSpec } from "./types";
 
@@ -338,20 +338,6 @@ function itemCandidates(item: StacSource, deps: InspectDeps): Promise<Candidate[
   );
 }
 
-interface ItemLink {
-  url: string;
-  /** STAC 1.1 lets a link carry its item's datetime, which saves fetching the item. */
-  datetime?: string;
-}
-
-function itemLinks({ doc, url }: StacSource): ItemLink[] {
-  const datetimes = new Map<string, string>();
-  for (const l of doc.links ?? []) {
-    if (l.rel === "item" && typeof l.href === "string" && typeof l.datetime === "string") datetimes.set(new URL(l.href, url).href, l.datetime);
-  }
-  return stacItemUrls(doc, url).map((itemUrl) => ({ url: itemUrl, datetime: datetimes.get(itemUrl) }));
-}
-
 /**
  * A collection (or a catalogue that lists items itself) whose items are its Times, one Layer per
  * drawable asset. The newest item stands for the rest: its assets are what is offered and its COG is
@@ -362,7 +348,7 @@ function itemLinks({ doc, url }: StacSource): ItemLink[] {
  * discovery makes, and the Times' spacing comes from the sampled items.
  */
 async function collectionCandidates(collection: StacSource, deps: InspectDeps): Promise<Candidate[]> {
-  const links = itemLinks(collection);
+  const links = stacItemLinks(collection.doc, collection.url);
   if (links.length === 0) return [];
   const dated = links.every((l) => l.datetime !== undefined);
   const ordered = dated ? links.toSorted((a, b) => Date.parse(a.datetime!) - Date.parse(b.datetime!)) : links;
@@ -438,7 +424,7 @@ async function walkCatalog(root: StacSource, deps: InspectDeps): Promise<Inspect
 
 /** One level of the walk: its collections, then the next level down, until the budget or the tree runs out. */
 async function walkLevel(level: readonly StacSource[], depth: number, walk: Walk): Promise<Candidate[]> {
-  const listing = level.filter((s) => itemLinks(s).length > 0);
+  const listing = level.filter((s) => stacItemLinks(s.doc, s.url).length > 0);
   const inspect = listing.slice(0, WALK.collections - walk.collections);
   walk.collections += inspect.length;
   walk.partial ||= inspect.length < listing.length;

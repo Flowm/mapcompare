@@ -150,6 +150,14 @@ export function domainFromValues(values: readonly { time: string; param?: string
   return { precision, ranges: normalise(ranges), ...(params.size > 0 ? { params } : {}) };
 }
 
+/** A domain without the Times whose param is in `missing`. The same object when it loses none. */
+export function withoutPictures(domain: TimeDomain, missing: ReadonlySet<string>): TimeDomain {
+  const { params } = domain;
+  if (!params || missing.size === 0) return domain;
+  const ranges = domain.ranges.filter((r) => !missing.has(params.get(formatTime(r.start, domain.precision)) ?? ""));
+  return ranges.length === domain.ranges.length ? domain : { ...domain, ranges };
+}
+
 function normalise(ranges: TimeRange[]): TimeRange[] {
   const sorted = ranges.toSorted((a, b) => a.start - b.start);
   const out: TimeRange[] = [];
