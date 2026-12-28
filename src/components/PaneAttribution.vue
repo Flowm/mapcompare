@@ -45,13 +45,13 @@ const plain = computed(() => parts.value.map((p) => p.replaceAll(/<[^>]*>/g, "")
       <!-- A truncated credit is complete on hover through `title`. A finger gets this instead, which
            also keeps the links inside reachable. -->
       <UPopover v-if="isCoarse" :content="{ side: 'top', collisionPadding: 8 }">
-        <UButton icon="i-lucide-info" size="xs" color="neutral" variant="ghost" class="bg-ink-950/70 pointer-events-auto backdrop-blur" aria-label="Full credit" />
+        <UButton icon="i-lucide-info" size="xs" color="neutral" variant="ghost" class="bg-ink-950/85 pointer-events-auto" aria-label="Full credit" />
         <template #content>
           <p class="text-default max-w-72 p-3 text-xs leading-relaxed"><Credit /></p>
         </template>
       </UPopover>
 
-      <div class="bg-ink-950/70 text-default pointer-events-auto min-w-0 truncate rounded px-1.5 py-0.5 text-[10px] backdrop-blur" :title="plain">
+      <div class="bg-ink-950/85 text-default pointer-events-auto min-w-0 truncate rounded px-1.5 py-0.5 text-[10px]" :title="plain">
         <Credit />
       </div>
     </div>

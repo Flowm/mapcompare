@@ -125,7 +125,7 @@ const kbds = (direction: keyof typeof TIME_STEP_KEYS) => (props.shortcuts ? [TIM
  * Over the map the control needs its own backdrop to stay legible on any imagery; in the manager it
  * sits on the panel and stays small.
  */
-const overMap = computed(() => (props.dense ? "" : "bg-ink-950/85 backdrop-blur"));
+const overMap = computed(() => (props.dense ? "" : "bg-ink-950/85"));
 </script>
 
 <template>

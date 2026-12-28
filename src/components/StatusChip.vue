@@ -19,7 +19,7 @@ withDefaults(defineProps<{ color?: "success" | "warning" | "error" | "neutral"; 
       size="xs"
       variant="subtle"
       :color="color"
-      class="bg-ink-950/75 rounded px-1.5 py-1 text-[10px] leading-none font-normal backdrop-blur pointer-coarse:px-2 pointer-coarse:py-1.5 pointer-coarse:text-xs"
+      class="bg-ink-950/85 rounded px-1.5 py-1 text-[10px] leading-none font-normal pointer-coarse:px-2 pointer-coarse:py-1.5 pointer-coarse:text-xs"
       :class="[mono && 'font-mono', color === 'neutral' && 'text-default']"
     >
       <slot />

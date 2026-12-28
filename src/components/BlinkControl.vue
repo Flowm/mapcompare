@@ -79,7 +79,7 @@ function label(index: number): string {
     <button
       ref="button"
       type="button"
-      class="border-ink-600/70 bg-ink-950/85 text-ink-50 hover:bg-ink-800 pointer-events-auto flex max-w-[92vw] touch-manipulation items-center gap-2 rounded-full border py-1 pr-2 pl-1.5 text-xs backdrop-blur transition-colors select-none pointer-coarse:py-2"
+      class="border-ink-600/70 bg-ink-950/85 text-ink-50 hover:bg-ink-800 pointer-events-auto flex max-w-[92vw] touch-manipulation items-center gap-2 rounded-full border py-1 pr-2 pl-1.5 text-xs transition-colors select-none pointer-coarse:py-2"
       @click="onClick"
       @pointerdown="swallowClick = false"
       @contextmenu.prevent
