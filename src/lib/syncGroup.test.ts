@@ -17,6 +17,8 @@ function fakeMap(camera: CameraState = { center: [0, 0], zoom: 2, bearing: 0, pi
     camera: { ...camera, center: [...camera.center] as [number, number] },
     jumps: [] as CameraState[],
     unsubscribes: 0,
+    /** Where the camera was each time the map was made to draw at once. */
+    redraws: [] as number[],
 
     getCenter: () => ({ lng: map.camera.center[0], lat: map.camera.center[1] }),
     getZoom: () => map.camera.zoom,
@@ -29,6 +31,11 @@ function fakeMap(camera: CameraState = { center: [0, 0], zoom: 2, bearing: 0, pi
       map.camera = { ...options, center: [...options.center] as [number, number] };
       // Unconditional, synchronous — the invariant the guard depends on.
       map.fire();
+      return map;
+    },
+
+    redraw() {
+      map.redraws.push(map.camera.zoom);
       return map;
     },
 
@@ -79,6 +86,26 @@ describe("broadcast", () => {
     expect(c.jumps).toHaveLength(1);
     expect(b.jumps[0]!.center).toStrictEqual([4.893, 52.373]);
     expect(b.jumps[0]!.zoom).toBe(16);
+  });
+
+  it("draws the peers in the same frame as the pane that moved, once each and already moved", () => {
+    const group = createSyncGroup();
+    const [a, b, c] = [fakeMap(), fakeMap(), fakeMap()];
+    for (const m of [a, b, c]) group.add(asSyncable(m));
+
+    a.userMoveTo({ zoom: 9 });
+
+    expect([b.redraws, c.redraws]).toStrictEqual([[9], [9]]);
+    // It is drawing already: that is where the gesture was applied.
+    expect(a.redraws).toStrictEqual([]);
+  });
+
+  it("leaves a move from outside to each map's own next frame, since none is drawing yet", () => {
+    const group = createSyncGroup();
+    const [a, b] = [fakeMap(), fakeMap()];
+    for (const m of [a, b]) group.add(asSyncable(m));
+    group.applyCamera(AMSTERDAM);
+    expect([a.redraws, b.redraws]).toStrictEqual([[], []]);
   });
 
   it("does not echo back to the pane that moved", () => {

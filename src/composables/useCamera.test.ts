@@ -22,6 +22,7 @@ function fakeMap(start = { lng: 0, lat: 0, zoom: 0 }) {
     getBearing: () => state.bearing,
     getPitch: () => state.pitch,
     getRoll: () => state.roll,
+    redraw: () => {},
     jumpTo: (options) => {
       Object.assign(state, { lng: options.center[0], lat: options.center[1], zoom: options.zoom, bearing: options.bearing, pitch: options.pitch, roll: options.roll });
       jumps.push({ zoom: options.zoom, pitch: options.pitch });
