@@ -13,6 +13,16 @@ import { isStacked, type Mode } from "./mode";
  * cursor. Both panes share one camera, so that needs no pointer-events juggling.
  */
 
+/**
+ * The CSS custom property MapDeck sets to the divider position, as a fraction of the deck. The seam,
+ * the handle and the chrome's widths are all expressions of it, so a drag changes one property on
+ * one element and re-renders no pane.
+ */
+export const SWIPE_VAR = "--swipe";
+
+/** Where the divider handle sits, as a CSS `left`. */
+export const DIVIDER_LEFT = `calc(var(${SWIPE_VAR}) * 100%)`;
+
 /** Keeps a sliver of each pane visible so the divider can always be grabbed back. */
 export const MIN_INSET = 0.02;
 
@@ -42,19 +52,14 @@ export function nudge(position: number, delta: number, minInset: number = MIN_IN
 /**
  * The `clip-path` for the TOP pane (index 0). The bottom pane is never clipped.
  *
- * - swipe: reveal the top pane left of the divider.
+ * - swipe: reveal the top pane left of the divider, whose position is read from `SWIPE_VAR`.
  * - blink: show the top pane entirely, or hide it entirely.
  * - grid:  no clipping at all.
  */
-export function clipInsetFor(mode: Mode, position: number, topVisible: boolean): string {
-  if (mode === "sw") return `inset(0 ${((1 - position) * 100).toFixed(3)}% 0 0)`;
+export function clipInsetFor(mode: Mode, topVisible: boolean): string {
+  if (mode === "sw") return `inset(0 calc((1 - var(${SWIPE_VAR})) * 100%) 0 0)`;
   if (mode === "bl") return topVisible ? "none" : "inset(0 100% 0 0)";
   return "none";
-}
-
-/** Percentage offset for positioning the divider handle. */
-export function dividerPercent(position: number): string {
-  return `${(position * 100).toFixed(3)}%`;
 }
 
 /**
@@ -70,9 +75,6 @@ export function paneSide(mode: Mode, index: number): "left" | "right" {
   if (!isStacked(mode)) return "right";
   return index === 0 ? "left" : "right";
 }
-
-/** The CSS custom property MapDeck sets to the divider position, as a fraction of the deck. */
-export const SWIPE_VAR = "--swipe";
 
 /**
  * The widest a pane's chrome may be, as a CSS `max-width`, or undefined when it may use the pane.

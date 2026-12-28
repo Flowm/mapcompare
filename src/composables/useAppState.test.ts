@@ -18,13 +18,46 @@ import { findLayer, useCatalogue } from "./useCatalogue";
 
 const state = useAppState();
 
+describe("dragging the divider", () => {
+  it("writes the URL once it settles, not on every pointer move", async () => {
+    vi.useFakeTimers();
+    const replaceState = vi.spyOn(window.history, "replaceState");
+    try {
+      state.setMode("sw");
+      await nextTick();
+      replaceState.mockClear();
+      for (let i = 1; i <= 50; i += 1) {
+        state.setSwipe(0.2 + i / 100);
+        // oxlint-disable-next-line no-await-in-loop -- each move is flushed on its own, as in a drag
+        await nextTick();
+      }
+      expect(replaceState).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(300);
+      expect(replaceState).toHaveBeenCalledTimes(1);
+      expect(replaceState.mock.calls[0]![2]).toContain("sw=0.700");
+      // A link copied mid-drag is still current: sharing never waits for the debounce.
+      state.setSwipe(0.25);
+      expect(state.sharePermalink()).toContain("sw=0.250");
+    } finally {
+      replaceState.mockRestore();
+      vi.useRealTimers();
+      state.setSwipe(0.5);
+      state.setMode("g2");
+    }
+  });
+});
+
 describe("history restore", () => {
   it("does not rewrite the history entry it just navigated to", async () => {
+    vi.useFakeTimers();
     state.installHistoryListener();
 
     // Land on a URL carrying a parameter the app does not own and a provider id it does not know.
     window.history.pushState(null, "", "/?m=g2&v=16.00/52.37300/4.89300&p=versatiles.satellite,nope&utm_source=newsletter");
 
+    // Back pressed before a drag of the divider has settled, too.
+    state.setSwipe(0.3);
+    await nextTick();
     const replaceState = vi.spyOn(window.history, "replaceState");
     window.dispatchEvent(new PopStateEvent("popstate"));
     await nextTick();
@@ -33,8 +66,11 @@ describe("history restore", () => {
     // The old guard was cleared synchronously, before the pre-flush watchers ran, so it suppressed
     // nothing: every Back/Forward rewrote its own entry, dropping `utm_source` and replacing the
     // unknown provider id with a default.
+    // The camera and the divider are written later, once they settle.
+    vi.advanceTimersByTime(1000);
     expect(replaceState).not.toHaveBeenCalled();
     replaceState.mockRestore();
+    vi.useRealTimers();
   });
 
   it("releases the guard afterwards, so ordinary changes still reach the URL", async () => {

@@ -115,13 +115,17 @@ function writeUrl(): void {
   window.history.replaceState(null, "", encodeState(snapshot(), DEFAULT_PANE_LAYERS, addedLayers.value));
 }
 
-// Camera writes are debounced because they arrive at frame rate; everything else is a discrete
-// user action and is written immediately so a shared link is never a step behind.
+// Camera and divider writes are debounced because they arrive at frame rate, and Safari throws once
+// a page has called replaceState 100 times in a few seconds. Everything else is a discrete user
+// action and is written immediately so a shared link is never a step behind.
 const writeUrlDebounced = useDebounceFn(writeUrl, 300);
 
-watch(camera, writeUrlDebounced);
+// Asked here as well as in `writeUrl`, which runs once the guard is long gone.
+watch([camera, swipe], () => {
+  if (!restoring) void writeUrlDebounced();
+});
 // The added Layers too: renaming one a pane shows changes what the link must carry.
-watch([mode, panes, swipe, labels, projection, addedLayers], writeUrl, { deep: true });
+watch([mode, panes, labels, projection, addedLayers], writeUrl, { deep: true });
 
 /**
  * Puts each pane's default in place of a Layer the catalogue no longer has — the hidden panes too,
@@ -237,6 +241,8 @@ function installHistoryListener(): void {
   // than useEventListener, which expects an effect scope to dispose it.
   window.addEventListener("popstate", () => {
     restoring = true;
+    // One still waiting belongs to the entry just left.
+    writeUrlDebounced.cancel();
     try {
       applySnapshot(readUrl(window.location.search));
     } finally {
