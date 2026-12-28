@@ -95,6 +95,10 @@ export default defineConfig({
     // from the main module.
     exclude: ["maplibre-gl"],
   },
+  worker: {
+    // geotiff.js imports each compression's decoder on demand, which the default format cannot split.
+    format: "es",
+  },
   define: {
     __BUILD_DATE__: JSON.stringify(buildDate),
     __BUILD_SHA__: JSON.stringify(buildSha),

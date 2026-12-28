@@ -1,6 +1,6 @@
-import { cogProtocol } from "@geomatico/maplibre-cog-protocol";
 import { addProtocol, setMaxParallelImageRequests } from "maplibre-gl";
 
+import { loadCog } from "@/api/cog";
 import { locatePicture } from "@/composables/useMissingPictures";
 import { COG_PROTOCOL } from "@/lib/layers/buildStyle";
 import { STAC_PROTOCOL } from "@/lib/layers/discovery";
@@ -11,7 +11,7 @@ import { createTileScheduler } from "@/lib/tileScheduler";
  *
  * The general decoder (geotiff.js) rather than a pass-through of the file's own tiles: it reads
  * any Web Mercator COG, and the satvis mosaic's WebP-compressed tiles decode through the browser's
- * own image decoder. See docs/adr/0003.
+ * own image decoder. It runs in a worker (`api/cog.ts`). See docs/adr/0003.
  *
  * Imported for its side effect from main.ts, before any Map is constructed.
  */
@@ -25,8 +25,8 @@ const scheduler = createTileScheduler({ concurrency: 16, backgroundLimit: 256 })
 
 addProtocol(COG_PROTOCOL, (params, abortController) => {
   // The TileJSON is one small read the source cannot load without, so it is not queued.
-  if (params.type !== "image") return cogProtocol(params);
-  return scheduler.run(params.url, () => cogProtocol(params), abortController.signal);
+  if (params.type !== "image") return loadCog(params);
+  return scheduler.run(params.url, () => loadCog(params), abortController.signal);
 });
 
 /**
@@ -34,7 +34,7 @@ addProtocol(COG_PROTOCOL, (params, abortController) => {
  * source swap. The TileJSON that comes back names the COG itself, so its tiles never pass through
  * again.
  */
-addProtocol(STAC_PROTOCOL, async (params) => cogProtocol({ ...params, url: `${COG_PROTOCOL}://${await locatePicture(params.url)}` }));
+addProtocol(STAC_PROTOCOL, async (params) => loadCog({ ...params, url: `${COG_PROTOCOL}://${await locatePicture(params.url)}` }));
 
 /**
  * MapLibre only hands a protocol as many tiles as it has image slots, and drops the rest of its
