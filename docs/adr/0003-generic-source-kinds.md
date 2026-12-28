@@ -12,9 +12,10 @@ Time-aware Layers discover their Times from the service at runtime (WMTS and WMS
 STAC items) and fall back to declared rules only where a service publishes nothing. Declared rules
 computed from the clock looked simpler and were wrong in practice: PACE OCI lags about four days,
 GOES keeps a rolling 90 days with missing slots, and the satvis mosaic keeps five hours, so
-"yesterday" or "now minus N" lands on a 404 and a black Pane. One GIBS capabilities document
-(about 207 KB gzipped) covers every GIBS Layer, and it is fetched only when a Pane or the picker
-needs a time-aware Layer.
+"yesterday" or "now minus N" lands on a 404 and a black Pane. A WMTS Layer is asked about through
+its own DescribeDomains document (under 3 KB) where the service has one, and only when a Pane or the
+picker needs it. The GIBS capabilities document lists the same Times for every layer at once, but it
+is 6.5 MB, and waiting for it held the first tile back by up to ten seconds, so it is the fallback.
 
 ## Considered options
 

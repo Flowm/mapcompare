@@ -79,6 +79,30 @@ export function wmtsTimeValues(xml: string, identifier: string): string[] | unde
   }
 }
 
+/** Days asked for past a rolling archive's declared length, since services clean up late. */
+const RETENTION_MARGIN_DAYS = 10;
+
+/**
+ * Where to ask for one layer's Times. A rolling archive is asked only for the days it still keeps:
+ * GIBS describes GOES back to 2021 in 1 MB, though every tile older than about 100 days is a 404.
+ */
+export function wmtsDomainsUrl(domains: string, retentionDays: number | undefined, now: Date): string {
+  const day = (offset: number) => new Date(now.getTime() + offset * 86_400_000).toISOString().slice(0, 10);
+  return domains.replace("{RANGE}", retentionDays === undefined ? "all" : `${day(-retentionDays - RETENTION_MARGIN_DAYS)}--${day(1)}`);
+}
+
+/** One Time, or first/last/step with a step `time.ts` reads: not zero, nor in months. */
+const READABLE_INTERVAL = /^\d{4}-\d{2}-\d{2}(T[\d:.]+Z)?(\/\d{4}-\d{2}-\d{2}(T[\d:.]+Z)?\/P(?=.*[1-9])(\d+D)?(T(\d+H)?(\d+M)?(\d+S)?)?)?$/;
+
+/** The time dimension of a WMTS DescribeDomains document, or undefined when it has none or it is empty. */
+export function wmtsDomainValues(xml: string): string[] | undefined {
+  const at = xml.indexOf("<ows:Identifier>time</ows:Identifier>");
+  const values = at === -1 ? undefined : between(xml, at, "<Domain>", "</Domain>");
+  // Only what reads as Times: an answer without any says nothing, and the capabilities may.
+  const readable = values?.split(",").flatMap((v) => (READABLE_INTERVAL.test(v.trim()) ? [v.trim()] : [])) ?? [];
+  return readable.length > 0 ? readable : undefined;
+}
+
 /**
  * The time dimension of a WMS layer. `name` may carry a workspace prefix (`mtg_fd:rgb_geocolour`);
  * GeoServer's per-layer capabilities name it without one.
@@ -134,8 +158,12 @@ export type DiscoveredTimes = { intervals: string[] } | { values: TimeValue[] };
  * Asks a Layer's service which Times it has, through whatever `fetchText` the caller supplies.
  * Undefined when the service does not describe the Layer at all.
  */
-export async function discoverTimes(layer: DiscoverableLayer, fetchText: (url: string) => Promise<string>): Promise<DiscoveredTimes | undefined> {
+export async function discoverTimes(layer: DiscoverableLayer, fetchText: (url: string) => Promise<string>, now: Date): Promise<DiscoveredTimes | undefined> {
   if (layer.kind === "wmts") {
+    if (layer.domains) {
+      const own = await fetchText(wmtsDomainsUrl(layer.domains, layer.time.series?.retentionDays, now)).then(wmtsDomainValues, () => undefined);
+      if (own) return { intervals: own };
+    }
     const intervals = wmtsTimeValues(await fetchText(layer.capabilities), layer.layer);
     return intervals ? { intervals } : undefined;
   }

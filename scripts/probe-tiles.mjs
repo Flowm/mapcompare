@@ -175,6 +175,7 @@ function readRegistry() {
       time: timeSpec(body),
       tile: /tiles: \["([^"]+)"\]/.exec(body)?.[1],
       capabilities: stringField(body, "capabilities"),
+      domains: stringField(body, "domains"),
       layer: stringField(body, "layer"),
       url: stringField(body, "url"),
       layers: stringField(body, "layers"),
@@ -200,7 +201,7 @@ async function text(url) {
  */
 async function timeDomain(p, now) {
   if (!canDiscover(p)) return declaredTimeDomain(p.time, now);
-  const domain = discoveredTimeDomain(await discoverTimes(p, text), p.time.precision, now);
+  const domain = discoveredTimeDomain(await discoverTimes(p, text, now), p.time.precision, now);
   if (!domain) throw new Error(`the service describes no Times for ${p.layer ?? p.layers ?? p.collection}`);
   return domain;
 }

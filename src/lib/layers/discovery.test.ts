@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { stacItemTime, stacItemUrls, wmsTimeValues, wmtsTimeValues } from "./discovery";
+import { type DiscoverableLayer, discoverTimes, stacItemTime, stacItemUrls, wmsTimeValues, wmtsDomainsUrl, wmtsDomainValues, wmtsTimeValues } from "./discovery";
+import { getLayer } from "./registry";
 
 /** Trimmed from GIBS' real capabilities: two layers, so the right block has to be found. */
 const WMTS = `<Capabilities><Contents>
@@ -26,6 +27,43 @@ describe("wmtsTimeValues", () => {
   it("is undefined for a layer that is not there or has no Time", () => {
     expect(wmtsTimeValues(WMTS, "Missing")).toBeUndefined();
     expect(wmtsTimeValues(WMTS, "Static_Layer")).toBeUndefined();
+  });
+});
+
+describe("wmtsDomainValues", () => {
+  const DOMAINS = `<Domains><SpaceDomain><BoundingBox/></SpaceDomain><DimensionDomain><ows:Identifier>time</ows:Identifier><Domain>2018-01-05/2018-02-21/P1D,2018-02-24/2026-12-28/P1D</Domain><Size>2</Size></DimensionDomain></Domains>`;
+  const NOW = new Date("2026-12-28T12:00:00Z");
+  const viirs = getLayer("gibs.viirs.noaa20") as DiscoverableLayer;
+
+  it("reads the Times of the one layer it describes", () => {
+    expect(wmtsDomainValues(DOMAINS)).toStrictEqual(["2018-01-05/2018-02-21/P1D", "2018-02-24/2026-12-28/P1D"]);
+  });
+
+  it("is undefined when the layer has no Times, so the capabilities are asked instead", () => {
+    expect(wmtsDomainValues("<Domains></Domains>")).toBeUndefined();
+    expect(wmtsDomainValues(DOMAINS.replace(/<Domain>.*<\/Domain>/, "<Domain></Domain>"))).toBeUndefined();
+    expect(wmtsDomainValues(DOMAINS.replace(/<Domain>.*<\/Domain>/, "<Domain>unknown</Domain>"))).toBeUndefined();
+    // Steps `time.ts` cannot read, which would leave the Layer without a Time.
+    for (const step of ["P0D", "PT0M", "P1M"]) expect(wmtsDomainValues(DOMAINS.replaceAll("P1D", step))).toBeUndefined();
+  });
+
+  it("asks a rolling archive only for the days it keeps", () => {
+    expect(wmtsDomainsUrl("https://s.test/{RANGE}.xml", undefined, NOW)).toBe("https://s.test/all.xml");
+    expect(wmtsDomainsUrl("https://s.test/{RANGE}.xml", 90, NOW)).toBe("https://s.test/2026-09-19--2026-12-29.xml");
+  });
+
+  it("never fetches the capabilities while the layer's own document answers", async () => {
+    const asked: string[] = [];
+    const found = await discoverTimes(viirs, (url) => (asked.push(url), Promise.resolve(DOMAINS)), NOW);
+    expect(found).toStrictEqual({ intervals: ["2018-01-05/2018-02-21/P1D", "2018-02-24/2026-12-28/P1D"] });
+    expect(asked).toHaveLength(1);
+    expect(asked[0]).toContain("/VIIRS_NOAA20_CorrectedReflectance_TrueColor/default/GoogleMapsCompatible_Level9/all/all.xml");
+  });
+
+  it("falls back to the capabilities when that document cannot be fetched", async () => {
+    const capabilities = WMTS.replaceAll("GOES-East_ABI_GeoColor", "VIIRS_NOAA20_CorrectedReflectance_TrueColor");
+    const found = await discoverTimes(viirs, (url) => (url.endsWith("WMTSCapabilities.xml") ? Promise.resolve(capabilities) : Promise.reject(new Error("503"))), NOW);
+    expect(found).toMatchObject({ intervals: expect.arrayContaining(["2026-11-13T18:10:00Z/2026-11-13T18:20:00Z/PT10M"]) });
   });
 });
 
