@@ -1,5 +1,6 @@
 import { cogProtocol, getCogMetadata } from "@geomatico/maplibre-cog-protocol";
 
+import { shareDecodedBlocks } from "@/lib/cogBlocks";
 import type { WorkerCall, WorkerReply } from "@/lib/workerClient";
 
 /**
@@ -9,6 +10,8 @@ import type { WorkerCall, WorkerReply } from "@/lib/workerClient";
  * decodes wherever it was called from, through a canvas readback of every 512 px block, and the
  * protocol then colours all 65,536 pixels of a tile there too.
  */
+
+shareDecodedBlocks();
 
 const methods: Record<string, (arg: never) => Promise<unknown>> = {
   load: (request: { url: string; type: "json" | "image" }) => cogProtocol(request),

@@ -24,6 +24,7 @@
     "@internationalized/date": "^3.12.4",
     "@nuxt/ui": "^4.13.3",
     "@vueuse/core": "^15.1.0",
+    "geotiff": "^3.0.5",
     "maplibre-gl": "^6.23.1",
     "vue": "^3.5.48"
   },
