@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { onMounted, ref } from "vue";
+
 import LayerManagerActions from "@/components/LayerManagerActions.vue";
 import LayerManagerBody from "@/components/LayerManagerBody.vue";
 import { useLayerPanel } from "@/composables/useLayerPanel";
@@ -14,6 +16,15 @@ import { useViewport } from "@/composables/useViewport";
 
 const { managerOpen, closeManager } = useLayerPanel();
 const { isCompact } = useViewport();
+
+/**
+ * The column is open from the start on desktop, and its catalogue is most of what the app mounts.
+ * Mounted along with the maps it held them up twice: as script, and again in the layout MapLibre
+ * forces to size its canvas. So on startup it waits for the first paint, which has the maps
+ * mounted but not yet drawn; the column's width is fixed, so nothing moves when it fills in.
+ */
+const painted = ref(false);
+onMounted(() => requestAnimationFrame(() => setTimeout(() => (painted.value = true))));
 </script>
 
 <template>
@@ -34,6 +45,6 @@ const { isCompact } = useViewport();
         <UButton icon="i-lucide-x" size="xs" color="neutral" variant="ghost" aria-label="Hide the layer manager" @click="closeManager" />
       </UTooltip>
     </div>
-    <LayerManagerBody />
+    <LayerManagerBody v-if="painted" />
   </aside>
 </template>
