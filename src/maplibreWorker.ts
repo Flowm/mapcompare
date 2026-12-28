@@ -1,4 +1,4 @@
-import { setWorkerUrl } from "maplibre-gl";
+import { getWorkerCount, setWorkerCount, setWorkerUrl } from "maplibre-gl";
 // `?worker&url` — not plain `?url`. The worker is not self-contained: it imports maplibre's
 // ~470 kB shared chunk as a sibling module. `?url` copies the single file verbatim, so that
 // import resolved to a path Vite never emitted, the dev server's SPA fallback answered it with
@@ -23,3 +23,12 @@ import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
  * Imported for its side effect from main.ts, before any Map is constructed.
  */
 setWorkerUrl(workerUrl);
+
+/**
+ * Every pane shares these workers, and outside Safari MapLibre starts only one: it was tuned for a
+ * page with a single map. Here up to four panes ask for their vector tiles at once, for the label
+ * overlay or a vector Layer, and they queued behind one another. A third and fourth were measured
+ * and gained nothing more.
+ */
+const WORKERS = 2;
+if (navigator.hardwareConcurrency >= 2 * WORKERS) setWorkerCount(Math.max(getWorkerCount(), WORKERS));
