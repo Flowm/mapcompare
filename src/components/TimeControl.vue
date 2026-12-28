@@ -10,6 +10,7 @@ import { useAppState } from "@/composables/useAppState";
 import { isForeignKey, TIME_STEP_KEYS, timeStepForKey } from "@/composables/useKeyboardShortcuts";
 import { useTimeDomain } from "@/composables/useTimeDomain";
 import { useViewport } from "@/composables/useViewport";
+import { useWarmNeighbours } from "@/composables/useWarmNeighbours";
 import { formatTime, humanTime, parseTime, resolveTime, showsMoment, timeAfter, timeBefore } from "@/lib/layers/time";
 import type { Layer } from "@/lib/layers/types";
 
@@ -64,6 +65,8 @@ const following = computed(() => props.time === undefined);
 
 const previous = computed(() => (domain.value && current.value !== undefined ? timeBefore(domain.value, current.value) : undefined));
 const next = computed(() => (domain.value && current.value !== undefined ? timeAfter(domain.value, current.value) : undefined));
+
+useWarmNeighbours(computed(() => (domain.value ? { layer: props.layer, domain: domain.value, times: [previous.value, next.value] } : undefined)));
 
 const label = computed(() => {
   if (resolved.value) return humanTime(resolved.value.time);
