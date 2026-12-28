@@ -4,7 +4,7 @@ import UDrawer from "@nuxt/ui/components/Drawer.vue";
 import UPopover from "@nuxt/ui/components/Popover.vue";
 import { type Component, computed, ref } from "vue";
 
-import LayerPickerList from "@/components/LayerPickerList.vue";
+import { LayerPickerList } from "@/components/lazy";
 import TimeControl from "@/components/TimeControl.vue";
 import { useAppState } from "@/composables/useAppState";
 import { findLayer } from "@/composables/useCatalogue";

@@ -5,7 +5,7 @@ import UPopover from "@nuxt/ui/components/Popover.vue";
 import { useEventListener } from "@vueuse/core";
 import { computed, ref } from "vue";
 
-import TimePanel from "@/components/TimePanel.vue";
+import { TimePanel } from "@/components/lazy";
 import { useAppState } from "@/composables/useAppState";
 import { isForeignKey, TIME_STEP_KEYS, timeStepForKey } from "@/composables/useKeyboardShortcuts";
 import { useTimeDomain } from "@/composables/useTimeDomain";
