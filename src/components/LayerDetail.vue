@@ -5,7 +5,7 @@ import { cadenceOf } from "@/lib/layers/time";
 
 /**
  * What a catalogue row leaves out: the note, and each of the row's icons beside the words it stands
- * for. Unfolded under the chosen row, and beside any other on hover (LayerDetailTooltip).
+ * for. Unfolded under a row by its arrow, or beside it on hover (LayerDetailTooltip).
  */
 defineProps<{ entry: LayerStatus }>();
 </script>

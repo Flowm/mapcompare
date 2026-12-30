@@ -166,8 +166,7 @@ const SOURCE_TEXT = {
             </template>
           </UFormField>
 
-          <!-- With their notes: on a phone this is where a layer that needs a key says what it is, as
-               tapping its row in the manager opens this dialog. -->
+          <!-- With their notes, so whoever is deciding on a key reads here what it would bring. -->
           <ul class="text-muted mt-2 space-y-1 text-[11px] leading-snug" :aria-label="`Layers the ${row.provider} key unlocks`">
             <li v-for="layer in row.layers" :key="layer.id"><span class="text-toned">{{ layer.label }}</span> · {{ layer.note }}</li>
           </ul>

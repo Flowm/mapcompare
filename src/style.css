@@ -57,6 +57,8 @@
 /* Laid out for a phone: a narrow screen, or a phone on its side, which is wide but too short for
    a side column. Must match COMPACT_QUERY in useViewport.ts, which swaps the components. */
 @custom-variant compact (@media (width < 48rem) or (height < 30rem));
+/* A phone on its side, whatever its width: too short for anything pinned above a scrolling list. */
+@custom-variant short (@media (height < 30rem));
 @custom-variant roomy (@media (width >= 48rem) and (height >= 30rem));
 
 :root {
