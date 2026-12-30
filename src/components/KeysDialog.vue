@@ -21,16 +21,21 @@ const toast = useToast();
  * reader looks for; the env var name is for whoever builds the site.
  */
 const rows = computed(() => {
-  const byKey = new Map<ApiKeyName, { name: ApiKeyName; provider: string; layers: typeof LAYERS; keyUrl?: string; freeTier?: string }>();
+  const byKey = new Map<ApiKeyName, { name: ApiKeyName; provider: string; layers: typeof LAYERS; keyUrl?: string }>();
   for (const layer of LAYERS) {
     const name = layer.requiresKey;
     if (!name) continue;
     const existing = byKey.get(name);
     if (existing) existing.layers = [...existing.layers, layer];
-    else byKey.set(name, { name, provider: providerLabel(layer), layers: [layer], keyUrl: layer.keyUrl, freeTier: layer.freeTier });
+    else byKey.set(name, { name, provider: providerLabel(layer), layers: [layer], keyUrl: layer.keyUrl });
   }
   return [...byKey.values()];
 });
+
+/** One key can carry several allowances: Mapbox counts satellite and map tiles apart. */
+function freeTiers(layers: typeof LAYERS): string {
+  return [...new Set(layers.flatMap((l) => l.freeTier ?? []))].join(" · ");
+}
 
 /** Counted, so the sentence stays true as layers are added. */
 const keylessCount = LAYERS.filter((l) => !l.requiresKey).length;
@@ -115,12 +120,7 @@ const SOURCE_TEXT = {
         </p>
 
         <div v-for="row in rows" :key="row.name" class="border-ink-700/70 rounded border p-3">
-          <UFormField
-            :hint="row.freeTier"
-            :description="`Unlocks ${row.layers.map((p) => p.label).join(', ')}`"
-            size="sm"
-            :ui="{ description: 'text-[11px]', hint: 'text-[10px]' }"
-          >
+          <UFormField :hint="freeTiers(row.layers)" size="sm" :ui="{ hint: 'text-[10px]' }">
             <template #label>
               <!-- Each part on one line; on a phone the env var drops below rather than splitting a name. -->
               <span class="inline-flex flex-wrap items-baseline gap-x-2">
@@ -165,6 +165,12 @@ const SOURCE_TEXT = {
               <a v-if="row.keyUrl" :href="row.keyUrl" target="_blank" rel="noreferrer noopener" class="text-primary ml-2 text-[11px] hover:underline">Get a key ↗</a>
             </template>
           </UFormField>
+
+          <!-- With their notes: on a phone this is where a layer that needs a key says what it is, as
+               tapping its row in the manager opens this dialog. -->
+          <ul class="text-muted mt-2 space-y-1 text-[11px] leading-snug" :aria-label="`Layers the ${row.provider} key unlocks`">
+            <li v-for="layer in row.layers" :key="layer.id"><span class="text-toned">{{ layer.label }}</span> · {{ layer.note }}</li>
+          </ul>
         </div>
 
         <!-- Stated plainly rather than buried: a browser-side map key is never actually secret, and

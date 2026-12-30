@@ -17,6 +17,11 @@ its own DescribeDomains document (under 3 KB) where the service has one, and onl
 picker needs it. The GIBS capabilities document lists the same Times for every layer at once, but it
 is 6.5 MB, and waiting for it held the first tile back by up to ten seconds, so it is the fallback.
 
+One document format needs translating before it is a `style`: Mapbox's names its tiles, fonts and
+icons with `mapbox://` addresses, which MapLibre does not resolve. `api/styles.ts` swaps in Mapbox's
+https equivalents as it fetches one (`lib/layers/mapboxStyle.ts`). That is about how the document is
+written, not a Mapbox kind: what comes out is an ordinary style, and nothing after the fetch knows.
+
 ## Considered options
 
 - **Per-Provider factories** (`gibs({...})` expanding to full entries): shorter entries, but

@@ -17,14 +17,12 @@ export type Severity = "ok" | "warn" | "bad";
 export interface SeverityClasses {
   /** The Nuxt UI colour a badge or button carries for it. */
   color: "success" | "warning" | "error";
-  /** The bare status dot in a list row. */
-  dot: string;
   /** Inline text alongside a label. */
   text: string;
 }
 
 export const SEVERITY_CLASSES: Record<Severity, SeverityClasses> = {
-  ok: { color: "success", dot: "bg-success", text: "text-success" },
-  warn: { color: "warning", dot: "bg-warning", text: "text-warning" },
-  bad: { color: "error", dot: "bg-error", text: "text-error" },
+  ok: { color: "success", text: "text-success" },
+  warn: { color: "warning", text: "text-warning" },
+  bad: { color: "error", text: "text-error" },
 };

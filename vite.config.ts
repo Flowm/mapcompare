@@ -56,7 +56,8 @@ export default defineConfig({
       manifest: {
         name: "mapcompare",
         short_name: "mapcompare",
-        description: "Compare map layers side by side — basemaps, daily satellite swaths and geostationary imagery — with resolution, time and licence shown for each.",
+        description:
+          "Compare map layers side by side — cloud-free imagery, daily satellite swaths, geostationary pictures and vector maps — with resolution, time and licence shown for each.",
         theme_color: themeColor,
         background_color: themeColor,
         display: "standalone",

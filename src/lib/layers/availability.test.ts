@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { groupLayers, hasKey, layerStatus, layerStatuses, matchesFilter, NO_FILTER } from "./availability";
+import { groupLayers, hasKey, layerStatus, layerStatuses, matchesFilter, NO_FILTER, splitProvider } from "./availability";
 import { getLayer, LAYERS } from "./registry";
 
 const mapbox = getLayer("mapbox.satellite")!;
@@ -66,6 +66,18 @@ describe("layerStatuses", () => {
   });
 });
 
+describe("splitProvider", () => {
+  it("takes the Provider's name off the front of a label, and only there", () => {
+    expect(splitProvider(getLayer("versatiles.gray")!)).toStrictEqual({ provider: "VersaTiles", rest: "Gray" });
+    expect(splitProvider(getLayer("arcgis.imagery")!)).toStrictEqual({ provider: "", rest: "ArcGIS Imagery (licensed)" });
+  });
+
+  it("leaves every Layer a name of its own under its Provider", () => {
+    const names = LAYERS.map((layer) => `${layer.provider}/${splitProvider(layer).rest}`);
+    expect(new Set(names).size).toBe(names.length);
+  });
+});
+
 describe("groupLayers", () => {
   const byProvider = groupLayers(layerStatuses(LAYERS, {}), "provider");
   const byCategory = groupLayers(layerStatuses(LAYERS, {}), "category");
@@ -81,8 +93,8 @@ describe("groupLayers", () => {
     expect(byProvider.find((g) => g.key === "nasa-gibs")?.label).toBe("NASA GIBS");
   });
 
-  it("groups by Category into basemaps, satellite and maps", () => {
-    expect(byCategory.map((g) => g.label).toSorted()).toStrictEqual(["Basemaps", "Maps", "Satellite"]);
+  it("groups by Category into imagery, satellite and maps", () => {
+    expect(byCategory.map((g) => g.label).toSorted()).toStrictEqual(["Imagery", "Maps", "Satellite"]);
   });
 
   it("keeps disabled entries in place rather than hiding or sinking them", () => {
@@ -119,8 +131,15 @@ describe("matchesFilter", () => {
     expect(matchesFilter(viirs, filter)).toBe(false);
   });
 
-  it("never lets a Layer without an Orbit through an Orbit filter", () => {
-    expect(matchesFilter(esri, { ...NO_FILTER, orbits: ["leo"] })).toBe(false);
+  it("narrows only the satellite Layers by Orbit", () => {
+    const filter = { ...NO_FILTER, categories: ["basemap", "satellite"] as const, orbits: ["leo"] as const };
+    expect(matchesFilter(viirs, filter)).toBe(true);
+    expect(matchesFilter(goes, filter)).toBe(false);
+    expect(matchesFilter(esri, filter)).toBe(true);
+  });
+
+  it("never lets a satellite Layer of unknown Orbit through an Orbit filter", () => {
+    expect(matchesFilter({ ...viirs, orbit: undefined }, { ...NO_FILTER, orbits: ["leo"] })).toBe(false);
   });
 
   it("filters by Cadence derived from Time, not from anything written by hand", () => {

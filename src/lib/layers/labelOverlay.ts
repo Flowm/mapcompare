@@ -82,7 +82,7 @@ export function extractLabelOverlay(liberty: StyleSpecification): LabelOverlay {
     .filter((layer) => keepForOverlay(layer, sourceName))
     .map((layer) =>
       // Copied onto a fresh object rather than mutated: the fetched Liberty style is cached and
-      // shared with the standalone Liberty basemap entry, so editing it in place would corrupt
+      // shared with the standalone Liberty map, so editing it in place would corrupt
       // that pane. `source` is re-pointed because Liberty calls its source "openmaptiles", and a
       // base style using that same name would otherwise bind the overlay to the wrong tiles.
       Object.assign({}, layer, { id: `${LAYER_PREFIX}${layer.id}`, source: OVERLAY_SOURCE_ID }),
@@ -117,7 +117,7 @@ function findVectorSourceName(style: StyleSpecification): string | undefined {
  * was the wrong shape for this.
  *
  * The overlay is merged into the spec BEFORE the style is applied, rather than added with
- * addLayer afterwards, so a basemap switch can never race against it.
+ * addLayer afterwards, so a Layer switch can never race against it.
  */
 export function applyLabelOverlay(style: StyleSpecification, overlay: LabelOverlay): StyleSpecification {
   const baseLayers = style.layers.filter((layer) => !layer.id.startsWith(LAYER_PREFIX));

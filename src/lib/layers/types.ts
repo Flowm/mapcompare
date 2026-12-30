@@ -27,7 +27,7 @@ export const API_KEY_NAMES: readonly ApiKeyName[] = Object.keys(API_KEY_NAME_SET
 /**
  * What you are allowed to do with the pixels. Drives the per-pane licence chip.
  *
- * - `open`         CC BY / CC0 / public domain. Reuse freely with the on-map credit.
+ * - `open`         CC BY / CC0 / ODbL / public domain. Reuse freely with the on-map credit.
  * - `licensed`     You are using it under your own provider licence, so follow their terms.
  * - `terms`        Provider terms restrict reuse; intended for use inside their own products.
  * - `metered`      Every tile is billed to your key.
@@ -85,7 +85,10 @@ export interface Provider {
 /** Every Provider the catalogue credits, so a misspelt key fails the build rather than the filter. */
 export type ProviderId = "versatiles" | "esri" | "eox" | "nasa-gibs" | "eumetsat" | "satvis" | "mapbox" | "maptiler" | "stadia" | "here" | "openfreemap" | "added";
 
-/** What kind of picture a Layer is. See CONTEXT.md: basemap hides when, satellite shows when. */
+/**
+ * What kind of picture a Layer is. See CONTEXT.md: imagery hides when, satellite shows when.
+ * Imagery is written `basemap`, its old name, because saved and shared Added Layers carry it.
+ */
 export type Category = "basemap" | "satellite" | "map";
 
 /** Where the sensor behind a satellite Layer sits. */
@@ -250,6 +253,11 @@ export interface StyleLayer extends LayerBase {
   kind: "style";
   /** Full style.json URL. `{KEY}` replaced with the resolved API key. */
   styleUrl: string;
+  /**
+   * Drawn from vector tiles, so it stays sharp past `maxzoom` and is never badged as upscaled.
+   * Absent where the vendor's document wraps imagery, which does blur.
+   */
+  vector?: true;
 }
 
 /** A single Cloud-Optimised GeoTIFF in Web Mercator. */

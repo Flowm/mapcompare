@@ -19,10 +19,12 @@ class FakeMap implements ApplierMap {
   layers: LayerSpecification[] = [];
   loaded = new Set<string>();
   setStyles: StyleSpecification[] = [];
+  diffed: boolean[] = [];
   private listeners = new Set<() => void>();
 
-  setStyle(style: StyleSpecification) {
+  setStyle(style: StyleSpecification, options: { diff: boolean }) {
     this.setStyles.push(style);
+    this.diffed.push(options.diff);
     this.sources = new Map(Object.entries(style.sources));
     this.layers = [...style.layers];
   }
@@ -91,6 +93,16 @@ describe("createStyleApplier", () => {
     applier = createStyleApplier<string>(map, { onShown: (t) => shown.push(t), onPending: (p) => pending.push(p), timeoutMs: 1000 });
   });
   afterEach(() => vi.useRealTimers());
+
+  it("rebuilds rather than diffs when one map's fonts give way to another's", () => {
+    const imagery = eoxAt("2024");
+    const withFonts = (host: string): StyleSpecification => ({ ...imagery, glyphs: `https://${host}/{fontstack}/{range}.pbf` });
+    applier.apply(imagery, "imagery");
+    applier.apply(withFonts("a.test"), "labelled");
+    applier.apply(withFonts("b.test"), "another vendor");
+    applier.apply(imagery, "imagery again");
+    expect(map.diffed).toStrictEqual([true, true, false, true]);
+  });
 
   it("sets the first style outright, without attribution", () => {
     applier.apply(eoxAt("2019"), "2019");

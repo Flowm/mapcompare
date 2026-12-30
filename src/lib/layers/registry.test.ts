@@ -72,10 +72,10 @@ describe("registry invariants", () => {
 describe("required wordmarks", () => {
   const withWordmark = LAYERS.filter((p) => p.wordmark);
 
-  it("belongs to exactly the two vendors whose terms demand a logo", () => {
+  it("belongs to exactly the Layers of the two vendors whose terms demand a logo", () => {
     // Pinned rather than counted: adding one where it is not required puts another vendor's
     // trademark on the map for no reason, and dropping one is a licence breach.
-    expect(withWordmark.map((p) => p.id).toSorted()).toStrictEqual(["mapbox.satellite", "maptiler.satellite"]);
+    expect(withWordmark.map((p) => p.id).toSorted()).toStrictEqual(["mapbox.satellite", "mapbox.streets", "maptiler.outdoor", "maptiler.satellite", "maptiler.streets"]);
   });
 
   it("points at an asset that is actually in public/, since a broken image credits nobody", () => {
@@ -108,20 +108,22 @@ describe("required wordmarks", () => {
 
 describe("credits with wording the vendor dictates", () => {
   it("carries all three links Mapbox's attribution snippet requires", () => {
-    const attribution = getLayer("mapbox.satellite")!.attribution;
-    // The feedback link is as mandatory as the copyright lines, and is the one easily forgotten.
-    expect(attribution).toContain("https://apps.mapbox.com/feedback/");
-    expect(attribution).toContain("Improve this map");
-    expect(attribution).toContain("mapbox.com/about/maps");
-    expect(attribution).toContain("openstreetmap.org/copyright");
+    for (const { id, attribution } of LAYERS.filter((p) => p.provider === "mapbox")) {
+      // The feedback link is as mandatory as the copyright lines, and is the one easily forgotten.
+      expect(attribution, id).toContain("https://apps.mapbox.com/feedback/");
+      expect(attribution, id).toContain("Improve this map");
+      expect(attribution, id).toContain("mapbox.com/about/maps");
+      expect(attribution, id).toContain("openstreetmap.org/copyright");
+    }
   });
 
   it("credits MapTiler in its own descriptor, which is the only place that credit can come from", () => {
     // MapTiler's style.json declares TileJSON `url` sources, so nothing in the fetched document
     // reaches the attribution control. Without this string the pane shows no credit whatsoever.
-    const attribution = getLayer("maptiler.satellite")!.attribution;
-    expect(attribution).toContain("maptiler.com/copyright");
-    expect(attribution).toContain("openstreetmap.org/copyright");
+    for (const { id, attribution } of LAYERS.filter((p) => p.provider === "maptiler")) {
+      expect(attribution, id).toContain("maptiler.com/copyright");
+      expect(attribution, id).toContain("openstreetmap.org/copyright");
+    }
   });
 });
 
@@ -178,6 +180,19 @@ describe("style Layers", () => {
     for (const p of styles) {
       expect(p.styleUrl.includes("{KEY}"), p.id).toBe(Boolean(p.requiresKey));
     }
+  });
+});
+
+describe("maps", () => {
+  const maps = LAYERS.filter((p) => p.category === "map");
+
+  it("credits OpenStreetMap on every one, since all of them draw its data", () => {
+    for (const p of maps) expect(p.attribution, p.id).toContain("openstreetmap.org/copyright");
+  });
+
+  it("marks exactly the style-drawn maps as vector, so imagery in a style.json still reports its blur", () => {
+    const vector = LAYERS.filter((p) => p.kind === "style" && p.vector).map((p) => p.id);
+    expect(vector).toStrictEqual(maps.filter((p) => p.kind === "style").map((p) => p.id));
   });
 });
 
@@ -270,7 +285,7 @@ describe("the label overlay source", () => {
 
   it("is reachable as a Layer in its own right, so the two share one cached fetch", () => {
     // If this entry were ever removed but the overlay kept, turning labels on would fetch a
-    // document no pane can show, and the suppression that stops double labels would never match.
+    // document no pane can show.
     expect(LAYER_IDS.has(LABEL_OVERLAY_LAYER_ID)).toBe(true);
   });
 });

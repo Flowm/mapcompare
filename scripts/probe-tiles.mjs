@@ -11,7 +11,12 @@
  * Requests one tile at `maxzoom` and one at `maxzoom + 1` over a point known to be covered,
  * and reads the pixel dimensions out of the returned image.
  *
+ * A style Layer is checked differently, because its document decides everything: that MapLibre would
+ * accept the document, and that the tiles, fonts and icons it names are all
+ * served, and served to other sites: a document only its own vendor may load works in no browser here.
+ *
  *   pnpm run probe-tiles
+ *   pnpm run probe-tiles openfreemap versatiles.gray   # only the ids starting with one of these
  *
  * The freshness check exists because Layers die quietly: Suomi NPP stopped eleven days before
  * this was written, and its tiles simply began to 404. A time-aware Layer is FAIL when its newest
@@ -19,7 +24,7 @@
  * uses to mark a Layer "ended" — or when its service cannot say which Times it has.
  *
  * Times are resolved with the app's own `time.ts` and `discovery.ts`, imported straight from
- * src: Node strips their types, and neither imports anything that needs a bundler.
+ * src, as is `mapboxStyle.ts`: Node strips their types, and none imports anything that needs a bundler.
  *
  * Keyed Layers are skipped unless the matching VITE_* var is exported into the shell.
  * Redirects are followed: Esri Wayback answers 301 for most tiles, pointing at whichever
@@ -28,7 +33,10 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 
+import { validateStyleMin } from "@maplibre/maplibre-gl-style-spec";
+
 import { canDiscover, discoverTimes, isStacAssetRef, readStacAsset, wmsTemplate } from "../src/lib/layers/discovery.ts";
+import { forMapLibreRenderer, mapboxStyleToken } from "../src/lib/layers/mapboxStyle.ts";
 import { declaredTimeDomain, discoveredTimeDomain, endedOn, formatTime, latestTime, resolveTime } from "../src/lib/layers/time.ts";
 
 /**
@@ -157,7 +165,7 @@ function readRegistry() {
     const body = `\n    id: "${block}`;
     const id = /^([\w.]+)"/.exec(block)?.[1];
     const kind = /\n\s{4}kind: "(\w+)"/.exec(body)?.[1];
-    if (!id || kind === "style" || kind === "cog") continue;
+    if (!id || kind === "cog") continue;
     const layer = {
       id,
       kind,
@@ -179,6 +187,7 @@ function readRegistry() {
       layer: stringField(body, "layer"),
       url: stringField(body, "url"),
       layers: stringField(body, "layers"),
+      styleUrl: stringField(body, "styleUrl"),
       collection: stringField(body, "collection"),
       asset: stringField(body, "asset"),
     };
@@ -274,15 +283,92 @@ function isNoData(result, controlHash) {
   return result.placeholder || (controlHash !== undefined && result.hash === controlHash);
 }
 
-const layers = readRegistry();
+/**
+ * Any site but the vendor's own. The browser refuses a style, tile, font or icon that is not served to
+ * the site asking, and Node does not, so without asking as one a Layer that fails for every visitor
+ * reads as fine. OpenStreetMap's own style did: it is served to openstreetmap.org and localhost alone.
+ */
+const ORIGIN = "https://example.com";
+
+/** What is wrong with fetching `url` from another site, or `undefined`. */
+async function crossOriginFault(url) {
+  const res = await fetch(url, { headers: { "User-Agent": "mapcompare-probe", Origin: ORIGIN, Referer: `${ORIGIN}/` } });
+  await res.body?.cancel();
+  if (!res.ok) return `answers ${res.status}`;
+  const allowed = res.headers.get("access-control-allow-origin");
+  return allowed === "*" || allowed === ORIGIN ? undefined : "is not served to other sites, so no browser can load it here";
+}
+
+/** The first font stack a style names literally, for one glyph request. */
+function fontStack(style) {
+  for (const { layout } of style.layers) {
+    const font = layout?.["text-font"];
+    if (Array.isArray(font) && font.length > 0 && font.every((f) => typeof f === "string") && font[0] !== "literal") return font.join(",");
+    if (Array.isArray(font) && font[0] === "literal") return font[1].join(",");
+  }
+  return undefined;
+}
+
+/**
+ * Loads a style Layer's document as the app does and checks each thing it points at. Every request
+ * that fails here is a pane that would be blank, or a map without its names or icons.
+ */
+async function probeStyle(p, errors, notes) {
+  const url = p.styleUrl.replaceAll("{KEY}", process.env[p.requiresKey] ?? "");
+  const token = mapboxStyleToken(url);
+  const fetched = JSON.parse(await text(url));
+  const style = token === undefined ? fetched : forMapLibreRenderer(fetched, token);
+
+  for (const { message } of validateStyleMin(style).slice(0, 3)) errors.push(`MapLibre rejects the style: ${message}`);
+
+  const expectOk = async (what, address) => {
+    const fault = await crossOriginFault(address);
+    if (fault) errors.push(`${what} ${fault}`);
+  };
+  await expectOk("the style", url);
+
+  const ceilings = [];
+  for (const [id, source] of Object.entries(style.sources)) {
+    if (source.type !== "vector" && source.type !== "raster") continue;
+    if (!source.tiles) await expectOk(`${id}'s description`, source.url);
+    const described = source.tiles ? source : JSON.parse(await text(source.url));
+    const template = new URL(described.tiles[0].replaceAll("{", "%7B").replaceAll("}", "%7D"), source.url).href.replaceAll("%7B", "{").replaceAll("%7D", "}");
+    const maxzoom = source.maxzoom ?? described.maxzoom;
+    // Imagery thins out near its ceiling, which `maxzoom` in the registry already allows for.
+    const zoom = source.type === "raster" ? Math.min(COVERAGE_ZOOM, maxzoom ?? COVERAGE_ZOOM) : maxzoom;
+    if (source.type === "vector") ceilings.push(maxzoom);
+    for (const point of POINTS.filter((candidate) => !candidate.remote)) await expectOk(`${id} at z${zoom} over ${point.name}`, buildUrl({ tile: template }, zoom, point));
+  }
+  // The deepest source is the map itself; a coarser one beside it is land cover or relief.
+  if (ceilings.length > 0 && Math.max(...ceilings) !== p.maxzoom) notes.push(`the registry says z${p.maxzoom}, the style's tiles stop at z${Math.max(...ceilings)}`);
+
+  const font = fontStack(style);
+  if (style.glyphs && font) await expectOk(`the font "${font}"`, style.glyphs.replace("{fontstack}", encodeURIComponent(font)).replace("{range}", "0-255"));
+  for (const sprite of typeof style.sprite === "string" ? [style.sprite] : (style.sprite ?? []).map((s) => s.url)) {
+    const icons = new URL(sprite);
+    icons.pathname += ".json";
+    await expectOk("the icon index", icons.href);
+  }
+  return `${style.layers.length} layers · z${Math.max(...ceilings, 0) || p.maxzoom}`;
+}
+
+const registered = readRegistry();
+if (registered.length === 0) {
+  console.error("Parsed no Layers out of registry.ts — the file shape has changed.");
+  process.exit(1);
+}
+const wanted = process.argv.slice(2);
+const layers = wanted.length === 0 ? registered : registered.filter((p) => wanted.some((prefix) => p.id.startsWith(prefix)));
 if (layers.length === 0) {
-  console.error("Parsed no tiled Layers out of registry.ts — the file shape has changed.");
+  console.error(`No Layer id starts with ${wanted.join(" or ")}.`);
   process.exit(1);
 }
 
 const now = new Date();
 let problems = 0;
-console.log(`Probing ${layers.length} Layers at their declared maxzoom and one level above, and every time-aware Layer for freshness.\n`);
+console.log(
+  `Probing ${layers.length} Layers: tiles at their declared maxzoom and one level above, style documents and what they name, and every time-aware Layer for freshness.\n`,
+);
 
 function report(p, errors, notes, detail) {
   if (errors.length > 0) problems += 1;
@@ -322,6 +408,17 @@ for (const p of layers) {
     } catch (err) {
       errors.push(`cannot read its Times: ${err.message}`);
     }
+  }
+
+  if (p.kind === "style") {
+    let detail = "";
+    try {
+      detail = await probeStyle(p, errors, notes);
+    } catch (err) {
+      errors.push(`cannot load the style: ${err.message}`);
+    }
+    report(p, errors, notes, detail);
+    continue;
   }
 
   // A STAC Layer's pictures are COGs, read by range requests rather than as tiles.

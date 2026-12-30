@@ -9,7 +9,7 @@ import { useLayerPanel } from "@/composables/useLayerPanel";
 import { useViewport } from "@/composables/useViewport";
 import { ADDED_LIMITS, framing, isRegional } from "@/lib/layers/added";
 import { WALK } from "@/lib/layers/addedInspect";
-import { CATEGORY_LABELS } from "@/lib/layers/availability";
+import { CATEGORY_INFO, type CategoryInfo } from "@/lib/layers/availability";
 import { licenceClasses, licenceInfo } from "@/lib/layers/licence";
 import type { Category } from "@/lib/layers/types";
 
@@ -48,7 +48,7 @@ const candidate = computed(() => candidates.value[chosen.value]);
 /** The name as typed, else the source's own. */
 const name = computed(() => label.value.trim() || candidate.value?.layer.label || "");
 
-const CATEGORY_ITEMS = (Object.entries(CATEGORY_LABELS) as [Category, string][]).map(([value, text]) => ({ value, label: text }));
+const CATEGORY_ITEMS = (Object.entries(CATEGORY_INFO) as [Category, CategoryInfo][]).map(([value, info]) => ({ value, label: info.label }));
 /**
  * What a URL can be, the one with Times first. Said up front rather than discovered by trial and
  * error: each becomes a different kind of Layer. How `inspectUrl` tells them apart is in the template.

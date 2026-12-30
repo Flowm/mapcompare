@@ -232,7 +232,7 @@ describe("upgradeLegacyTime", () => {
 });
 
 describe("showsMoment", () => {
-  it("is true of satellite Layers with Times, and not of basemaps, which hide when", () => {
+  it("is true of satellite Layers with Times, and not of imagery, which hides when", () => {
     expect(showsMoment(getLayer("gibs.goes.east")!)).toBe(true);
     expect(showsMoment(getLayer("gibs.viirs.noaa20")!)).toBe(true);
     expect(showsMoment(getLayer("eox.s2cloudless")!)).toBe(false);

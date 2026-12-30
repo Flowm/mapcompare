@@ -70,6 +70,18 @@ describe("dedupeAttribution", () => {
     expect(dedupeAttribution([first, second])).toStrictEqual([first]);
   });
 
+  it("drops a credit another one repeats in full, whichever comes first", () => {
+    const osm = '<a href="https://osm.org">© OSM</a>';
+    const both = `${osm} · ESA WorldCover`;
+    expect(dedupeAttribution([osm, both])).toStrictEqual([both]);
+    expect(dedupeAttribution([both, osm])).toStrictEqual([both]);
+  });
+
+  it("keeps a plain credit whose words merely occur inside another", () => {
+    const linked = 'Data from <a href="https://openmaptiles.org">OpenMapTiles</a>';
+    for (const plain of ["Data", "openmaptiles.org", "OpenMapTiles"]) expect(dedupeAttribution([plain, linked])).toStrictEqual([plain, linked]);
+  });
+
   it("does not collapse credits that merely share visible text", () => {
     // Deliberately conservative: markup is part of the comparison, so two providers whose text
     // coincides but whose links differ both survive. Over-deduping could drop a required link,

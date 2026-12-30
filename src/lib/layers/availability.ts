@@ -21,7 +21,7 @@ export function hasKey(value: string | undefined): boolean {
 export interface LayerStatus {
   layer: Layer;
   enabled: boolean;
-  /** Present iff `!enabled`. `message` is rendered visibly, not only as a tooltip. */
+  /** Present iff `!enabled`. */
   disabled?: {
     code: "missing-key";
     key: ApiKeyName;
@@ -43,7 +43,7 @@ export function layerStatus(layer: Layer, keys: ApiKeys): LayerStatus {
         keyUrl: layer.keyUrl,
         freeTier: layer.freeTier,
         // In the reader's terms. The env var is in `key`, for the API keys dialog to show.
-        message: `Needs an API key from ${providerLabel(layer)}. Select to add one.`,
+        message: `Needs an API key from ${providerLabel(layer)}. Add it under API keys.`,
       },
     };
   }
@@ -58,15 +58,41 @@ export function providerLabel(layer: Layer): string {
   return PROVIDERS[layer.provider].label;
 }
 
+/**
+ * A Layer's label with its Provider's name taken off the front, for a list already under that
+ * Provider's header. `provider` is empty where the label does not start with it.
+ */
+export function splitProvider(layer: Layer): { provider: string; rest: string } {
+  const provider = providerLabel(layer);
+  return layer.label.startsWith(`${provider} `) ? { provider, rest: layer.label.slice(provider.length + 1) } : { provider: "", rest: layer.label };
+}
+
 // ------------------------------------------------------------------------------ facets
 
-export const CATEGORY_LABELS: Record<Category, string> = { basemap: "Basemaps", satellite: "Satellite", map: "Maps" };
-export const ORBIT_LABELS: Record<Orbit, string> = { leo: "LEO", geo: "GEO" };
+export interface CategoryInfo {
+  /** Names a group of Layers. */
+  label: string;
+  /** Names the Category of one. */
+  name: string;
+  icon: string;
+  /** What tells it apart from the others, since a satellite picture is imagery too. */
+  hint: string;
+}
+
+export const CATEGORY_INFO: Record<Category, CategoryInfo> = {
+  basemap: { label: "Imagery", name: "Imagery", icon: "i-lucide-image", hint: "Seamless and cloud-free, pieced together from many dates" },
+  satellite: { label: "Satellite", name: "Satellite", icon: "i-lucide-satellite", hint: "A specific day or time, clouds included" },
+  map: { label: "Maps", name: "Map", icon: "i-lucide-map", hint: "Drawn maps with streets and place names" },
+};
+/** Marks a Layer that still needs an API key. */
+export const KEY_ICON = "i-lucide-key-round";
+export const ORBIT_LABELS: Record<Orbit, string> = { leo: "Low orbit", geo: "Geostationary" };
 export const CADENCE_LABELS: Record<Cadence, string> = { "sub-daily": "Sub-daily", daily: "Daily", monthly: "Monthly", yearly: "Yearly", static: "Static" };
 
 /**
  * The catalogue filter. Within a facet the chosen values are alternatives; across facets every
- * facet must match. An empty facet does not filter.
+ * facet must match. An empty facet does not filter. Orbits narrow the satellite Layers alone, since
+ * no other has one: choosing one must not empty out imagery that was asked for too.
  */
 export interface LayerFilter {
   categories: readonly Category[];
@@ -81,7 +107,7 @@ export const NO_FILTER: LayerFilter = { categories: [], orbits: [], cadences: []
 
 export function matchesFilter(layer: Layer, filter: LayerFilter): boolean {
   if (filter.categories.length > 0 && !filter.categories.includes(layer.category)) return false;
-  if (filter.orbits.length > 0 && (layer.orbit === undefined || !filter.orbits.includes(layer.orbit))) return false;
+  if (filter.orbits.length > 0 && layer.category === "satellite" && (layer.orbit === undefined || !filter.orbits.includes(layer.orbit))) return false;
   if (filter.cadences.length > 0 && !filter.cadences.includes(cadenceOf(layer.time))) return false;
   if (filter.providers.length > 0 && !filter.providers.includes(layer.provider)) return false;
   const term = filter.text.trim().toLowerCase();
@@ -112,7 +138,7 @@ export function groupLayers(statuses: readonly LayerStatus[], by: GroupBy): Laye
   const groups = new Map<string, LayerGroup>();
   for (const status of statuses) {
     const key = by === "provider" ? status.layer.provider : status.layer.category;
-    const label = by === "provider" ? providerLabel(status.layer) : CATEGORY_LABELS[status.layer.category];
+    const label = by === "provider" ? providerLabel(status.layer) : CATEGORY_INFO[status.layer.category].label;
     const existing = groups.get(key);
     if (existing) existing.entries.push(status);
     else groups.set(key, { key, label, entries: [status] });

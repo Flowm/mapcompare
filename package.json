@@ -30,6 +30,7 @@
   },
   "devDependencies": {
     "@iconify-json/lucide": "^1.2.169",
+    "@maplibre/maplibre-gl-style-spec": "^27.7.0",
     "@types/node": "^26.6.12",
     "@vite-pwa/assets-generator": "^2.0.0",
     "@vitejs/plugin-vue": "^6.1.2",

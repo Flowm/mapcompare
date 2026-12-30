@@ -1,5 +1,5 @@
 import { ADDED_LIMITS, ADDED_PROVIDER, type AddedLayer, addedLayerId, isHttpUrl, isTileTemplate, TIME_LABELS } from "./added";
-import { CATEGORY_LABELS } from "./availability";
+import { CATEGORY_INFO } from "./availability";
 import { LICENCE_TIERS } from "./licence";
 import type { Category, LicenceTier, TimePrecision } from "./types";
 
@@ -11,7 +11,7 @@ import type { Category, LicenceTier, TimePrecision } from "./types";
 const KINDS = new Set(["stac", "cog", "xyz"]);
 // Derived from the maps that must already name every member, so a new tier, Category or precision
 // needs no edit here.
-const CATEGORIES = new Set<string>(Object.keys(CATEGORY_LABELS));
+const CATEGORIES = new Set<string>(Object.keys(CATEGORY_INFO));
 const TIERS = new Set<string>(Object.keys(LICENCE_TIERS));
 const PRECISIONS = new Set<string>(Object.keys(TIME_LABELS));
 

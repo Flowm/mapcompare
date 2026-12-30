@@ -30,6 +30,11 @@ describe("zoomFit", () => {
     expect(zoomFit(gibs, 16)).toStrictEqual({ kind: "upscaled", nativeMax: 9, factor: 128 });
   });
 
+  it("never calls a vector map upscaled, since its tiles are redrawn sharp at any zoom", () => {
+    expect(zoomFit({ ...eox, vector: true }, 18)).toStrictEqual({ kind: "native" });
+    expect(zoomFit({ minzoom: 5, maxzoom: 14, vector: true }, 3)).toStrictEqual({ kind: "belowMin", nativeMin: 5 });
+  });
+
   it("reports being below the floor", () => {
     expect(zoomFit({ minzoom: 5, maxzoom: 14 }, 3)).toStrictEqual({ kind: "belowMin", nativeMin: 5 });
   });

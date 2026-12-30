@@ -36,9 +36,11 @@ export function usePaneTiles(map: ShallowRef<MapLibreMap | undefined>) {
 
       subscriptions = [
         instance.on("error", (event) => {
-          // Only tile failures are counted. Style and glyph errors surface elsewhere and would
-          // make this number mean two different things at once.
-          const status = (event as { error?: { status?: number } }).error?.status;
+          // Only a source's failures are counted, its tiles or the document describing them. A map's icons
+          // fail through the same event, and would make this number mean two different things at once.
+          const { error, sourceId } = event as { error?: { status?: number }; sourceId?: string };
+          if (sourceId === undefined) return;
+          const status = error?.status;
           if (typeof status === "number" && status >= 400) failed.value += 1;
         }),
       ];

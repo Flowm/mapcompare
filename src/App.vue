@@ -59,7 +59,7 @@ const overflowItems = computed<DropdownMenuItem[][]>(() => [
     { label: "Copy link", icon: "i-lucide-link", onSelect: () => share("toast") },
     {
       label: "Map labels",
-      description: "Names, roads and borders from OpenFreeMap",
+      description: "Names, roads and borders from OpenFreeMap, over imagery",
       icon: "i-lucide-tags",
       type: "checkbox",
       checked: labels.value,

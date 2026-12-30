@@ -137,7 +137,7 @@ describe("panes", () => {
     expect(state.panes.value[0]).not.toBe(layer);
   });
 
-  it("shows one moment on every satellite pane, at each one's precision, and leaves basemaps alone", () => {
+  it("shows one moment on every satellite pane, at each one's precision, and leaves imagery alone", () => {
     state.setMode("g4");
     state.setPaneLayer(0, { layerId: "gibs.goes.east" });
     state.setPaneLayer(1, { layerId: "gibs.viirs.noaa20" });
@@ -181,7 +181,7 @@ describe("panes", () => {
       ]);
     });
 
-    it("moves every satellite pane when one pane's Time changes, and leaves basemaps alone", () => {
+    it("moves every satellite pane when one pane's Time changes, and leaves imagery alone", () => {
       syncedDeck();
       state.setPaneLayer(0, { layerId: "gibs.goes.east", time: "2026-11-14T06:10Z" });
       expect(state.panes.value.map((p) => p.time)).toStrictEqual(["2026-11-14T06:10Z", "2026-11-14", "2019-12-12"]);
