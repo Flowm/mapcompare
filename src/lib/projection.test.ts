@@ -36,9 +36,9 @@ describe("applyProjection", () => {
     expect(BASE).toEqual(before);
   });
 
-  it("keeps a sky the style brings with it", () => {
-    const sky = { "sky-color": "#000000" };
-    expect(applyProjection({ ...BASE, sky }, "globe").sky).toBe(sky);
+  it("gives every globe the same atmosphere, keeping the rest of a sky the style brings", () => {
+    const sky = { "sky-color": "#000000", "atmosphere-blend": 0 };
+    expect(applyProjection({ ...BASE, sky }, "globe").sky).toEqual({ ...applyProjection(BASE, "globe").sky, "sky-color": "#000000" });
   });
 });
 

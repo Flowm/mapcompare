@@ -27,14 +27,14 @@ export function isProjection(value: string): value is Projection {
  * the globe fills the screen.
  *
  * Returns a new document rather than mutating: the input may be a cached fetched style shared with
- * other panes. A style that brings its own sky keeps it, but never its own projection: VersaTiles'
- * maps declare a globe, and one drawn beside a flat pane would differ in shape rather than content.
+ * other panes. A style never keeps its own projection or atmosphere: VersaTiles' maps declare a
+ * globe without one, and would differ from the pane beside them in more than what they show.
  */
 export function applyProjection(style: StyleSpecification, projection: Projection): StyleSpecification {
   if (projection === "mercator") return style.projection ? { ...style, projection: { type: "mercator" } } : style;
   return {
     ...style,
     projection: { type: "globe" },
-    sky: style.sky ?? { "atmosphere-blend": ["interpolate", ["linear"], ["zoom"], 0, 1, 5, 1, 7, 0] },
+    sky: { ...style.sky, "atmosphere-blend": ["interpolate", ["linear"], ["zoom"], 0, 1, 5, 1, 7, 0] },
   };
 }

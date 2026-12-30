@@ -54,7 +54,9 @@ export function collectAttribution(style: StyleLike): string[] {
  * Every raster pane hits this: the descriptor's credit and the credit inlined into the style
  * `buildRasterStyle` produces come from the same string, so `creditParts` sees it twice.
  * A credit that another one repeats word for word, markup included, goes too: VersaTiles' land cover
- * source credits OpenStreetMap and ESA in one string, and its streets OpenStreetMap alone.
+ * source credits OpenStreetMap and ESA in one string, and its streets OpenStreetMap alone. Only one
+ * that carries a link, since a bare word like "Data" turns up inside credits that have nothing to do
+ * with it.
  *
  * Comparison is done on normalised text so "© OpenStreetMap contributors" and
  * "©  OpenStreetMap  contributors" count as one, while the original markup is what gets returned.
@@ -69,7 +71,7 @@ export function dedupeAttribution(parts: readonly string[]): string[] {
     out.push(part);
   }
   const keys = out.map(normalise);
-  return out.filter((_, i) => !keys.some((other, j) => j !== i && other.includes(keys[i]!)));
+  return out.filter((_, i) => !(keys[i]!.includes("<a ") && keys.some((other, j) => j !== i && other.includes(keys[i]!))));
 }
 
 function normalise(html: string): string {
