@@ -21,8 +21,7 @@ on its side counts too (`useViewport`, mirrored by the `compact:` CSS variant):
 - **Explanations open on tap.** A `UTooltip` only names a control. Anything that explains
   something (a licence, a substituted time, a refused tile) is a popover. The layer lists mark type,
   licence and a missing key with icons, and a hover card puts them in words. That card is an extra:
-  the same words unfold under the chosen row, the icon legend is a popover, and the API keys dialog
-  describes the layers that cannot be chosen yet.
+  an arrow on each row of the layer manager unfolds the same words, and the icon legend is a popover.
 
 ## Considered options
 
