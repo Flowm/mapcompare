@@ -22,7 +22,7 @@ function coverage(maxzoom: number, note: string | undefined): string {
     <template #body>
       <div class="space-y-4">
         <p class="text-muted text-xs leading-relaxed">
-          There is no free, keyless, globally high-resolution, commercially usable satellite basemap. Every one below gives up exactly one of those four. That trade-off is what
+          There is no free, keyless, globally high-resolution, commercially usable satellite imagery. Every source below gives up exactly one of those four. That trade-off is what
           this app exists to show.
         </p>
 

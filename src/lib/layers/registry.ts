@@ -163,7 +163,7 @@ export const LAYERS: readonly Layer[] = [
     // explain the rest rather than MapLibre spraying 404s.
     maxzoom: 17,
     coverageNote: "8-50 cm across Europe, ~10 m elsewhere. Expect missing tiles above z12 outside Europe.",
-    note: "European national orthophotos over a global Sentinel-2 fallback. The only keyless satellite basemap here that is safe for commercial use.",
+    note: "European national orthophotos over a global Sentinel-2 fallback. The only keyless high-resolution imagery here that is safe for commercial use.",
     attribution: '<a href="https://versatiles.org/sources/">VersaTiles sources</a>',
     licence: {
       tier: "open",
@@ -318,7 +318,7 @@ export const LAYERS: readonly Layer[] = [
     tileSize: 256,
     minzoom: 0,
     maxzoom: 9,
-    note: "Yesterday's Earth at 375 m. Clouds, smoke plumes and dust storms exactly as they were, which every basemap deliberately hides.",
+    note: "Yesterday's Earth at 375 m. Clouds, smoke plumes and dust storms exactly as they were, which cloud-free imagery deliberately hides.",
     attribution: GIBS,
     licence: PUBLIC_DOMAIN,
     time: { precision: "day", label: "Date", series: { stepMinutes: DAILY, earliest: "2018-01-05" } },

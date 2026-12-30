@@ -120,12 +120,7 @@ const SOURCE_TEXT = {
         </p>
 
         <div v-for="row in rows" :key="row.name" class="border-ink-700/70 rounded border p-3">
-          <UFormField
-            :hint="freeTiers(row.layers)"
-            :description="`Unlocks ${row.layers.map((p) => p.label).join(', ')}`"
-            size="sm"
-            :ui="{ description: 'text-[11px]', hint: 'text-[10px]' }"
-          >
+          <UFormField :hint="freeTiers(row.layers)" size="sm" :ui="{ hint: 'text-[10px]' }">
             <template #label>
               <!-- Each part on one line; on a phone the env var drops below rather than splitting a name. -->
               <span class="inline-flex flex-wrap items-baseline gap-x-2">
@@ -170,6 +165,12 @@ const SOURCE_TEXT = {
               <a v-if="row.keyUrl" :href="row.keyUrl" target="_blank" rel="noreferrer noopener" class="text-primary ml-2 text-[11px] hover:underline">Get a key ↗</a>
             </template>
           </UFormField>
+
+          <!-- With their notes: on a phone this is where a layer that needs a key says what it is, as
+               tapping its row in the manager opens this dialog. -->
+          <ul class="text-muted mt-2 space-y-1 text-[11px] leading-snug" :aria-label="`Layers the ${row.provider} key unlocks`">
+            <li v-for="layer in row.layers" :key="layer.id"><span class="text-toned">{{ layer.label }}</span> · {{ layer.note }}</li>
+          </ul>
         </div>
 
         <!-- Stated plainly rather than buried: a browser-side map key is never actually secret, and

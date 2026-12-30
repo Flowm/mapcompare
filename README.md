@@ -1,6 +1,6 @@
 # mapcompare
 
-Compare map layers side by side over the same ground — satellite and aerial basemaps, daily
+Compare map layers side by side over the same ground — satellite and aerial imagery, daily
 satellite swaths, geostationary imagery every ten minutes and vector maps — with the resolution, time and
 licence of each one shown as you look at it.
 
@@ -8,7 +8,7 @@ Live at **[mapcompare.frcy.org](https://mapcompare.frcy.org)**.
 
 ## Why
 
-There is no free, keyless, globally high-resolution, commercially usable satellite basemap.
+There is no free, keyless, globally high-resolution, commercially usable satellite imagery.
 Every option gives up exactly one of those four:
 
 - **VersaTiles** is openly licensed and keyless, but its high-resolution layer is European
@@ -70,7 +70,7 @@ service stopped returning imagery. Documented ceilings are unreliable; see
 | -------------------- | --------------------------------------------- | --------------------------- | -------------------------- |
 | VersaTiles Satellite | European orthophotos 8–50 cm; ~10 m elsewhere | 17 in Europe, ~12 elsewhere | open (CC BY / CC0 / DL-DE) |
 
-The only keyless satellite basemap here that is safe for commercial use.
+The only keyless high-resolution imagery here that is safe for commercial use.
 
 ### Global, keyless, with a licence caveat
 
@@ -90,7 +90,7 @@ The only keyless satellite basemap here that is safe for commercial use.
 | MODIS Terra true colour   | Same at 250 m, archive back to 2000 | 9        |
 | MODIS Aqua true colour    | Terra's afternoon partner, 2002–    | 9        |
 
-These show clouds, smoke and dust as they actually were, which every basemap deliberately hides.
+These show clouds, smoke and dust as they actually were, which cloud-free imagery deliberately hides.
 
 ### Geostationary, every few minutes
 
@@ -144,7 +144,7 @@ OpenFreeMap Liberty is also the source of the label overlay.
 - **Bing Aerial** — Bing Maps for Enterprise is deprecated, no new keys since June 2025.
 - **Copernicus Data Space** — needs a pre-built Sentinel Hub configuration, not an env var.
 - **Planet and Maxar** — no free tier.
-- **OpenAerialMap** — per-image, not a basemap.
+- **OpenAerialMap** — per-image, not a seamless layer.
 - **OpenStreetMap's own vector map** — the tiles are open to any site, but its style and icons may only
   be loaded from openstreetmap.org and localhost, so it works in development and fails once deployed.
 - **Mapbox Standard** — built on style features only Mapbox's own renderer has. Mapbox Streets here is
@@ -195,9 +195,9 @@ These are the things that make a pane look broken when it is working correctly:
 ## API keys
 
 Every key is optional. With none set the app still ships over twenty keyless layers. Keyed
-providers stay listed in the layer manager, greyed out with the reason, so you can see what they
-would cost — the per-pane switchers leave them out, because everything they list is one click from
-being on the map.
+providers stay listed in the layer manager, greyed out and marked with a key, and the API keys
+dialog says what each one is and would cost — the per-pane switchers leave them out, because
+everything they list is one click from being on the map.
 
 **Option 1 — in the app.** Open **Layers → API keys** and paste one. It is stored in that browser
 only and takes effect immediately, with no rebuild. Your key overrides any the site was built

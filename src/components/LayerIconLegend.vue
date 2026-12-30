@@ -1,18 +1,12 @@
 <script setup lang="ts">
-import { CATEGORY_HINTS, CATEGORY_ICONS, CATEGORY_NAMES, KEY_ICON } from "@/lib/layers/availability";
+import { CATEGORY_INFO, KEY_ICON } from "@/lib/layers/availability";
 import { LICENCE_TIERS } from "@/lib/layers/licence";
-import type { Category } from "@/lib/layers/types";
 import { SEVERITY_CLASSES } from "@/lib/severity";
 
 /**
  * What every icon in the catalogue means, in one place. A popover, not a tooltip: a row explains its
  * own icons on hover, but a finger cannot hover, and tapping a row chooses it.
  */
-const types = (Object.keys(CATEGORY_NAMES) as Category[]).map((category) => ({
-  icon: CATEGORY_ICONS[category],
-  name: CATEGORY_NAMES[category],
-  hint: CATEGORY_HINTS[category],
-}));
 /** Open is left out: the rows do not mark it, which the legend says instead. */
 const licences = Object.entries(LICENCE_TIERS)
   .filter(([tier]) => tier !== "open")
@@ -28,7 +22,7 @@ const licences = Object.entries(LICENCE_TIERS)
         <section>
           <h3 class="text-muted mb-1 text-[10px] font-semibold tracking-wide uppercase">Type</h3>
           <ul class="space-y-1">
-            <li v-for="type in types" :key="type.name" class="flex gap-2">
+            <li v-for="type in CATEGORY_INFO" :key="type.name" class="flex gap-2">
               <UIcon :name="type.icon" class="text-muted mt-px size-3.5 shrink-0" />
               <span>{{ type.name }} <span class="text-muted block text-[11px]">{{ type.hint }}</span></span>
             </li>
@@ -45,7 +39,7 @@ const licences = Object.entries(LICENCE_TIERS)
         </section>
         <section>
           <h3 class="text-muted mb-1 text-[10px] font-semibold tracking-wide uppercase">Access</h3>
-          <p class="flex items-center gap-2"><UIcon :name="KEY_ICON" class="text-muted size-3.5 shrink-0" />Needs an API key. Select the layer to add one</p>
+          <p class="flex items-center gap-2"><UIcon :name="KEY_ICON" class="text-muted size-3.5 shrink-0" />Needs an API key, added under API keys</p>
         </section>
       </div>
     </template>

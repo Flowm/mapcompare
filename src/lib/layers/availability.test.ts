@@ -131,8 +131,15 @@ describe("matchesFilter", () => {
     expect(matchesFilter(viirs, filter)).toBe(false);
   });
 
-  it("never lets a Layer without an Orbit through an Orbit filter", () => {
-    expect(matchesFilter(esri, { ...NO_FILTER, orbits: ["leo"] })).toBe(false);
+  it("narrows only the satellite Layers by Orbit", () => {
+    const filter = { ...NO_FILTER, categories: ["basemap", "satellite"] as const, orbits: ["leo"] as const };
+    expect(matchesFilter(viirs, filter)).toBe(true);
+    expect(matchesFilter(goes, filter)).toBe(false);
+    expect(matchesFilter(esri, filter)).toBe(true);
+  });
+
+  it("never lets a satellite Layer of unknown Orbit through an Orbit filter", () => {
+    expect(matchesFilter({ ...viirs, orbit: undefined }, { ...NO_FILTER, orbits: ["leo"] })).toBe(false);
   });
 
   it("filters by Cadence derived from Time, not from anything written by hand", () => {

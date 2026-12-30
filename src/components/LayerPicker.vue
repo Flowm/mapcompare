@@ -4,9 +4,8 @@ import UDrawer from "@nuxt/ui/components/Drawer.vue";
 import UPopover from "@nuxt/ui/components/Popover.vue";
 import { type Component, computed, ref } from "vue";
 
-import { DETAIL_CARD } from "@/components/detailCard";
-import LayerDetail from "@/components/LayerDetail.vue";
-import LayerLicenceIcon from "@/components/LayerLicenceIcon.vue";
+import LayerDetailTooltip from "@/components/LayerDetailTooltip.vue";
+import LayerMarks from "@/components/LayerMarks.vue";
 import LayerTypeIcon from "@/components/LayerTypeIcon.vue";
 import { LayerPickerList } from "@/components/lazy";
 import TimeControl from "@/components/TimeControl.vue";
@@ -23,8 +22,9 @@ import { type Layer, type PaneLayer, paneLayer } from "@/lib/layers/types";
  *
  * Two decisions carry the design, and both depend on LayerManager existing:
  *
- *   - One line per layer, no notes, no key instructions. The manager is where layers are
- *     explained, so repeating any of it here would only make the panel taller.
+ *   - One line per layer, no notes, no key instructions. The manager is where the choice of layers
+ *     is explained, so repeating it here would only make the list taller. Hovering the button does
+ *     explain the one layer already on the map.
  *   - Layers that need an API key are LEFT OUT, not greyed. Everything listed is one click from
  *     being on the map. That is only honest because the manager still lists the gated ones with
  *     their notes and a way to add the key — the footer here says how many are waiting there.
@@ -47,6 +47,7 @@ const isTarget = computed(() => props.index === Math.min(activePane.value, panes
 
 const open = ref(false);
 const current = computed(() => findLayer(props.layer.layerId));
+const entry = computed(() => current.value && layerStatus(current.value, keys.value));
 
 // `is` is a plain Component: typed as the Drawer | Popover union, vue-tsc would only accept slots
 // both share, and the template picks `#body` or `#content` from `isCompact`, which it cannot see.
@@ -88,20 +89,19 @@ function showEverything() {
     <component :is="surface.is" :open="open" v-bind="surface.props" @update:open="onOpen">
       <button
         type="button"
-        class="bg-ink-950/85 text-ink-50 hover:bg-ink-800 flex max-w-[14rem] items-center gap-1.5 rounded border px-2 py-1 text-xs transition-colors pointer-coarse:py-1.5"
+        class="bg-ink-950/85 text-ink-50 hover:bg-ink-800 flex max-w-[min(14rem,100%)] items-center gap-1.5 rounded border px-2 py-1 text-xs transition-colors pointer-coarse:py-1.5"
         :class="isTarget ? 'border-primary/70' : 'border-ink-600/70'"
-        :aria-label="`Layer for pane ${index + 1}: ${current?.label ?? layer.layerId}`"
       >
-        <span class="rounded px-1 font-mono text-[10px]" :class="isTarget ? 'bg-primary text-ink-950' : 'bg-ink-800 text-default'">{{ index + 1 }}</span>
+        <span class="rounded px-1 font-mono text-[10px]" :class="isTarget ? 'bg-primary text-ink-950' : 'bg-ink-800 text-default'" aria-hidden="true">{{ index + 1 }}</span>
+        <span class="sr-only">Layer for pane {{ index + 1 }}: </span>
         <!-- Inside the button, not around it: the popover needs the button itself as its trigger. -->
-        <UTooltip :disabled="!current || open" disable-hoverable-content :ui="{ content: DETAIL_CARD }">
+        <LayerDetailTooltip :entry="entry" :disabled="open">
           <span class="flex min-w-0 items-center gap-1.5">
             <LayerTypeIcon v-if="current" :layer="current" />
             <span class="truncate">{{ current?.label ?? layer.layerId }}</span>
-            <LayerLicenceIcon v-if="current" :layer="current" />
+            <LayerMarks v-if="entry" :entry="entry" />
           </span>
-          <template v-if="current" #content><LayerDetail :entry="layerStatus(current, keys)" /></template>
-        </UTooltip>
+        </LayerDetailTooltip>
         <UIcon name="i-lucide-chevron-down" class="text-muted size-3.5 shrink-0" />
       </button>
 

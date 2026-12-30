@@ -3,12 +3,12 @@ import type { CommandPaletteGroup, CommandPaletteItem } from "@nuxt/ui";
 import { computed, ref } from "vue";
 
 import LayerIconLegend from "@/components/LayerIconLegend.vue";
-import LayerLicenceIcon from "@/components/LayerLicenceIcon.vue";
+import LayerMarks from "@/components/LayerMarks.vue";
 import LayerTypeIcon from "@/components/LayerTypeIcon.vue";
 import { useApiKeys } from "@/composables/useApiKeys";
 import { useCatalogue } from "@/composables/useCatalogue";
 import { useLayerPanel } from "@/composables/useLayerPanel";
-import { CATEGORY_NAMES, groupLayers, layerStatuses, providerLabel } from "@/lib/layers/availability";
+import { CATEGORY_INFO, groupLayers, type LayerStatus, layerStatuses, providerLabel, splitProvider } from "@/lib/layers/availability";
 import { licenceInfo } from "@/lib/layers/licence";
 import type { Layer } from "@/lib/layers/types";
 
@@ -32,7 +32,7 @@ const available = computed(() => statuses.value.filter((s) => s.enabled));
 const gatedCount = computed(() => statuses.value.length - available.value.length);
 
 interface LayerItem extends CommandPaletteItem {
-  layer: Layer;
+  entry: LayerStatus;
 }
 
 /** Filtered here rather than by the palette, so the provider's name matches too. */
@@ -44,9 +44,10 @@ const groups = computed<CommandPaletteGroup[]>(() => {
     label: group.label,
     ignoreFilter: true,
     items: group.entries.map((entry): LayerItem => ({
-      label: entry.layer.label,
+      // Under its Provider's header the name need not start with it again, as in the manager.
+      label: groupBy.value === "provider" ? splitProvider(entry.layer).rest : entry.layer.label,
       active: entry.layer.id === props.selected,
-      layer: entry.layer,
+      entry,
       onSelect: () => emit("choose", entry.layer),
     })),
   }));
@@ -66,12 +67,12 @@ const groups = computed<CommandPaletteGroup[]>(() => {
     <!-- Centred on the row: the palette aligns items to the top, which puts a small icon above the
          middle of the label beside it. -->
     <template #item-leading="{ item }">
-      <LayerTypeIcon :layer="(item as LayerItem).layer" class="self-center" :title="CATEGORY_NAMES[(item as LayerItem).layer.category]" />
+      <LayerTypeIcon :layer="(item as LayerItem).entry.layer" class="self-center" :title="CATEGORY_INFO[(item as LayerItem).entry.layer.category].name" />
     </template>
 
     <!-- The pane's own Layer, marked: the list otherwise gives no hint of what is on the map. -->
     <template #item-trailing="{ item }">
-      <LayerLicenceIcon :layer="(item as LayerItem).layer" class="self-center" :title="licenceInfo((item as LayerItem).layer.licence.tier).title" />
+      <LayerMarks :entry="(item as LayerItem).entry" class="self-center" :title="licenceInfo((item as LayerItem).entry.layer.licence.tier).title" />
       <template v-if="item.active">
         <UIcon name="i-lucide-check" class="text-primary size-3.5 shrink-0 self-center" aria-hidden="true" />
         <span class="sr-only">(current)</span>

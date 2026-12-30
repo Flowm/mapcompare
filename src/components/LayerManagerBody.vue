@@ -2,11 +2,10 @@
 import type { DropdownMenuItem } from "@nuxt/ui";
 import { computed, nextTick, ref, watch } from "vue";
 
-import { DETAIL_CARD } from "@/components/detailCard";
-import LayerDetail from "@/components/LayerDetail.vue";
-import LayerLicenceIcon from "@/components/LayerLicenceIcon.vue";
+import LayerDetailTooltip from "@/components/LayerDetailTooltip.vue";
 import LayerManagerActions from "@/components/LayerManagerActions.vue";
 import LayerManagerRow from "@/components/LayerManagerRow.vue";
+import LayerMarks from "@/components/LayerMarks.vue";
 import LayerTypeIcon from "@/components/LayerTypeIcon.vue";
 import { pressed } from "@/components/pressed";
 import TimeControl from "@/components/TimeControl.vue";
@@ -18,8 +17,8 @@ import { useLayerPanel } from "@/composables/useLayerPanel";
 import { useViewport } from "@/composables/useViewport";
 import {
   CADENCE_LABELS,
-  CATEGORY_HINTS,
-  CATEGORY_LABELS,
+  CATEGORY_INFO,
+  type CategoryInfo,
   type GroupBy,
   groupLayers,
   isFiltering,
@@ -119,7 +118,7 @@ const matching = computed(() => statuses.value.filter((s) => matchesFilter(s.lay
 const groups = computed(() => groupLayers(matching.value, groupBy.value));
 
 const facets = computed(() => ({
-  categories: Object.entries(CATEGORY_LABELS) as [Category, string][],
+  categories: (Object.entries(CATEGORY_INFO) as [Category, CategoryInfo][]).map(([category, info]): [Category, string] => [category, info.label]),
   orbits: Object.entries(ORBIT_LABELS) as [Orbit, string][],
   // Only the Cadences some Layer has: a "Monthly" chip that can only ever empty the list is noise.
   cadences: (Object.entries(CADENCE_LABELS) as [Cadence, string][]).filter(([cadence]) => catalogue.value.some((l) => cadenceOf(l.time) === cadence)),
@@ -207,11 +206,11 @@ type Facet = "categories" | "orbits" | "cadences";
  * Each facet's chips, so the template renders a chip one way. Each chip carries its own toggle,
  * which keeps the facet and its value typed together instead of re-dispatching on the facet.
  */
-function chipsFor<K extends Facet>(facet: K, options: [LayerFilter[K][number], string][], hints?: Record<LayerFilter[K][number], string>) {
+function chipsFor<K extends Facet>(facet: K, options: [LayerFilter[K][number], string][], hintOf?: (value: LayerFilter[K][number]) => string) {
   return options.map(([value, label]) => ({
     key: `${facet}:${value}`,
     label,
-    hint: hints?.[value],
+    hint: hintOf?.(value),
     on: (facetFilter.value[facet] as readonly string[]).includes(value),
     toggle: () => toggle(facet, value),
   }));
@@ -222,7 +221,7 @@ function chipsFor<K extends Facet>(facet: K, options: [LayerFilter[K][number], s
  * once Satellite is chosen: no other Layer has one, so beside the rest it could only empty the list.
  */
 const facetRows = computed(() => [
-  { key: "categories", label: "Type", chips: chipsFor("categories", facets.value.categories, CATEGORY_HINTS) },
+  { key: "categories", label: "Type", chips: chipsFor("categories", facets.value.categories, (category) => CATEGORY_INFO[category].hint) },
   ...(facetFilter.value.categories.includes("satellite") ? [{ key: "orbits", label: "Orbit", chips: chipsFor("orbits", facets.value.orbits) }] : []),
   { key: "cadences", label: "Cadence", chips: chipsFor("cadences", facets.value.cadences) },
 ]);
@@ -238,15 +237,14 @@ const facetRows = computed(() => [
 
       <div v-for="{ pane, index, entry } in paneRows" :key="index" class="rounded px-1.5 py-1" :class="index === target ? 'bg-primary/15' : ''">
         <div class="flex items-center gap-1">
-          <UTooltip :disabled="!entry" disable-hoverable-content :content="{ side: 'left', align: 'start' }" :ui="{ content: DETAIL_CARD }">
+          <LayerDetailTooltip :entry="entry" :content="{ side: 'left', align: 'start' }">
             <button type="button" class="flex min-w-0 flex-1 items-center gap-1.5 text-left pointer-coarse:py-1.5" :aria-pressed="index === target" @click="focusPane(index)">
               <UBadge size="sm" :color="index === target ? 'primary' : 'neutral'" :variant="index === target ? 'solid' : 'subtle'" :label="String(index + 1)" class="font-mono" />
               <LayerTypeIcon v-if="entry" :layer="entry.layer" />
               <span class="text-highlighted min-w-0 flex-1 truncate text-xs">{{ entry?.layer.label ?? pane.layerId }}</span>
-              <LayerLicenceIcon v-if="entry" :layer="entry.layer" />
+              <LayerMarks v-if="entry" :entry="entry" />
             </button>
-            <template v-if="entry" #content><LayerDetail :entry="entry" /></template>
-          </UTooltip>
+          </LayerDetailTooltip>
           <!-- A sibling of the row's button, not inside it, so it stays reachable by keyboard. -->
           <UDropdownMenu v-if="panes.length > 1" :items="paneMenu(index)" :content="{ align: 'end' }">
             <UButton size="xs" color="neutral" variant="ghost" icon="i-lucide-ellipsis" class="-my-1" :aria-label="`Copy or swap pane ${index + 1}`" />

@@ -43,7 +43,7 @@ export function layerStatus(layer: Layer, keys: ApiKeys): LayerStatus {
         keyUrl: layer.keyUrl,
         freeTier: layer.freeTier,
         // In the reader's terms. The env var is in `key`, for the API keys dialog to show.
-        message: `Needs an API key from ${providerLabel(layer)}. Select to add one.`,
+        message: `Needs an API key from ${providerLabel(layer)}. Add it under API keys.`,
       },
     };
   }
@@ -69,24 +69,30 @@ export function splitProvider(layer: Layer): { provider: string; rest: string } 
 
 // ------------------------------------------------------------------------------ facets
 
-export const CATEGORY_LABELS: Record<Category, string> = { basemap: "Imagery", satellite: "Satellite", map: "Maps" };
-/** One Layer's Category, where the label above names a group of them. */
-export const CATEGORY_NAMES: Record<Category, string> = { basemap: "Imagery", satellite: "Satellite", map: "Map" };
-export const CATEGORY_ICONS: Record<Category, string> = { basemap: "i-lucide-image", satellite: "i-lucide-satellite", map: "i-lucide-map" };
+export interface CategoryInfo {
+  /** Names a group of Layers. */
+  label: string;
+  /** Names the Category of one. */
+  name: string;
+  icon: string;
+  /** What tells it apart from the others, since a satellite picture is imagery too. */
+  hint: string;
+}
+
+export const CATEGORY_INFO: Record<Category, CategoryInfo> = {
+  basemap: { label: "Imagery", name: "Imagery", icon: "i-lucide-image", hint: "Seamless and cloud-free, pieced together from many dates" },
+  satellite: { label: "Satellite", name: "Satellite", icon: "i-lucide-satellite", hint: "A specific day or time, clouds included" },
+  map: { label: "Maps", name: "Map", icon: "i-lucide-map", hint: "Drawn maps with streets and place names" },
+};
 /** Marks a Layer that still needs an API key. */
 export const KEY_ICON = "i-lucide-key-round";
-/** What tells the Categories apart, since a satellite picture is imagery too. */
-export const CATEGORY_HINTS: Record<Category, string> = {
-  basemap: "Seamless and cloud-free, pieced together from many dates",
-  satellite: "A specific day or time, clouds included",
-  map: "Drawn maps with streets and place names",
-};
 export const ORBIT_LABELS: Record<Orbit, string> = { leo: "Low orbit", geo: "Geostationary" };
 export const CADENCE_LABELS: Record<Cadence, string> = { "sub-daily": "Sub-daily", daily: "Daily", monthly: "Monthly", yearly: "Yearly", static: "Static" };
 
 /**
  * The catalogue filter. Within a facet the chosen values are alternatives; across facets every
- * facet must match. An empty facet does not filter.
+ * facet must match. An empty facet does not filter. Orbits narrow the satellite Layers alone, since
+ * no other has one: choosing one must not empty out imagery that was asked for too.
  */
 export interface LayerFilter {
   categories: readonly Category[];
@@ -101,7 +107,7 @@ export const NO_FILTER: LayerFilter = { categories: [], orbits: [], cadences: []
 
 export function matchesFilter(layer: Layer, filter: LayerFilter): boolean {
   if (filter.categories.length > 0 && !filter.categories.includes(layer.category)) return false;
-  if (filter.orbits.length > 0 && (layer.orbit === undefined || !filter.orbits.includes(layer.orbit))) return false;
+  if (filter.orbits.length > 0 && layer.category === "satellite" && (layer.orbit === undefined || !filter.orbits.includes(layer.orbit))) return false;
   if (filter.cadences.length > 0 && !filter.cadences.includes(cadenceOf(layer.time))) return false;
   if (filter.providers.length > 0 && !filter.providers.includes(layer.provider)) return false;
   const term = filter.text.trim().toLowerCase();
@@ -132,7 +138,7 @@ export function groupLayers(statuses: readonly LayerStatus[], by: GroupBy): Laye
   const groups = new Map<string, LayerGroup>();
   for (const status of statuses) {
     const key = by === "provider" ? status.layer.provider : status.layer.category;
-    const label = by === "provider" ? providerLabel(status.layer) : CATEGORY_LABELS[status.layer.category];
+    const label = by === "provider" ? providerLabel(status.layer) : CATEGORY_INFO[status.layer.category].label;
     const existing = groups.get(key);
     if (existing) existing.entries.push(status);
     else groups.set(key, { key, label, entries: [status] });

@@ -15,7 +15,7 @@ export interface LicenceTierInfo {
   label: string;
   /** A few words, where there is room to say what the icon stands for. */
   title: string;
-  /** Marks the tier in the catalogue's rows. */
+  /** Stands for the tier in lists of Layers, where every tier but `open` is marked. */
   icon: string;
   /** Drives the chip colour. `lib/severity.ts` owns what each level looks like. */
   severity: Severity;

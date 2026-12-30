@@ -1,12 +1,11 @@
 <script setup lang="ts">
-import { type LayerStatus, CADENCE_LABELS, CATEGORY_ICONS, CATEGORY_NAMES, KEY_ICON, providerLabel } from "@/lib/layers/availability";
+import { type LayerStatus, CADENCE_LABELS, CATEGORY_INFO, KEY_ICON, providerLabel } from "@/lib/layers/availability";
 import { licenceClasses, licenceInfo } from "@/lib/layers/licence";
 import { cadenceOf } from "@/lib/layers/time";
 
 /**
  * What a catalogue row leaves out: the note, and each of the row's icons beside the words it stands
- * for. Shown under the chosen row, and beside any other row on hover, so an icon is explained
- * wherever it is met.
+ * for. Unfolded under the chosen row, and beside any other on hover (LayerDetailTooltip).
  */
 defineProps<{ entry: LayerStatus }>();
 </script>
@@ -15,9 +14,9 @@ defineProps<{ entry: LayerStatus }>();
   <span class="block text-[11px] leading-snug">
     <span class="text-toned block">{{ entry.layer.note }}</span>
     <span class="text-muted mt-1 flex items-start gap-1.5">
-      <UIcon :name="CATEGORY_ICONS[entry.layer.category]" class="mt-px size-3 shrink-0" />
+      <UIcon :name="CATEGORY_INFO[entry.layer.category].icon" class="mt-px size-3 shrink-0" />
       <span
-        >{{ CATEGORY_NAMES[entry.layer.category] }} · {{ providerLabel(entry.layer)
+        >{{ CATEGORY_INFO[entry.layer.category].name }} · {{ providerLabel(entry.layer)
         }}<template v-if="cadenceOf(entry.layer.time) !== 'static'"> · {{ CADENCE_LABELS[cadenceOf(entry.layer.time)] }}</template></span
       >
     </span>
