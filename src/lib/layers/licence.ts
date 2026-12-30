@@ -23,7 +23,8 @@ export const LICENCE_TIERS: Record<LicenceTier, LicenceTierInfo> = {
   open: {
     label: "open",
     severity: "ok",
-    explanation: "Open licence (CC BY, CC0 or public domain). Reuse it freely, keeping the credit shown on the map.",
+    explanation:
+      "Open licence (CC BY, CC0, ODbL or public domain). Reuse it freely, keeping the credit shown on the map. Under ODbL, which covers OpenStreetMap, a dataset you derive from it must stay open too.",
   },
   licensed: {
     label: "licensed",

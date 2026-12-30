@@ -155,7 +155,7 @@ describe("useResolvedStyle", () => {
       });
     });
 
-    it.each([LIBERTY, "openfreemap.dark", "versatiles.colorful", "osm.vector"])("leaves %s alone, since a map brings its own labels", async (layerId) => {
+    it.each([LIBERTY, "openfreemap.dark", "versatiles.colorful"])("leaves %s alone, since a map brings its own labels", async (layerId) => {
       const { deps } = makeDeps({ labels: ref(true) });
       await inScope(async () => {
         const { resolved } = useResolvedStyle(ref<PaneLayer>({ layerId }), deps);

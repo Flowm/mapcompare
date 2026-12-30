@@ -1,7 +1,7 @@
 # mapcompare
 
 Compare map layers side by side over the same ground — satellite and aerial basemaps, daily
-satellite swaths and geostationary imagery every ten minutes — with the resolution, time and
+satellite swaths, geostationary imagery every ten minutes and vector maps — with the resolution, time and
 licence of each one shown as you look at it.
 
 Live at **[mapcompare.frcy.org](https://mapcompare.frcy.org)**.
@@ -31,7 +31,7 @@ over the same street. Hence this.
 - **Basemaps**: VersaTiles, Esri World Imagery, Esri Clarity, Esri Wayback (one dated snapshot
   per year back to 2014), Sentinel-2 cloudless 2018–2025, plus Mapbox, MapTiler, Stadia, ArcGIS
   and HERE when you supply a key
-- **Vector maps** from OpenStreetMap, OpenFreeMap and VersaTiles, and from MapTiler and Mapbox when you
+- **Vector maps** of OpenStreetMap from OpenFreeMap and VersaTiles, and from MapTiler and Mapbox when you
   supply a key — the same streets drawn by different hands
 - **Satellite imagery with a time control**: daily VIIRS and MODIS swaths from NASA GIBS, GOES-East
   and GOES-West every ten minutes, Meteosat-12 from EUMETSAT, and an hourly mosaic of all four
@@ -70,7 +70,7 @@ service stopped returning imagery. Documented ceilings are unreliable; see
 | -------------------- | --------------------------------------------- | --------------------------- | -------------------------- |
 | VersaTiles Satellite | European orthophotos 8–50 cm; ~10 m elsewhere | 17 in Europe, ~12 elsewhere | open (CC BY / CC0 / DL-DE) |
 
-The only keyless layer here that is safe for commercial use.
+The only keyless satellite basemap here that is safe for commercial use.
 
 ### Global, keyless, with a licence caveat
 
@@ -124,16 +124,13 @@ Esri entries, on terms that actually cover you. One free signup.
 
 | Layer                                       | Drawn from                              | Key                 | Licence or free tier                          |
 | ------------------------------------------- | --------------------------------------- | ------------------- | --------------------------------------------- |
-| OpenStreetMap Vector                        | OSM in the Shortbread schema            | none                | open, [usage policy][osm-tiles]               |
 | OpenFreeMap Liberty, Bright, Positron, Dark | OSM in the OpenMapTiles schema          | none                | open                                          |
-| VersaTiles Colorful, Graybeard, Eclipse     | OSM in the Shortbread schema, ESA cover | none                | open                                          |
+| VersaTiles Colorful, Gray, Colorful Dark    | OSM in the Shortbread schema, ESA cover | none                | open                                          |
 | MapTiler Streets, Outdoor                   | MapTiler Planet v4                      | `VITE_MAPTILER_KEY` | 100k requests/month, non-commercial           |
 | Mapbox Streets                              | Mapbox Streets v8                       | `VITE_MAPBOX_TOKEN` | 200k vector tiles/month, apart from Satellite |
 
 All are drawn in the browser, so they stay sharp past their last tile zoom.
 OpenFreeMap Liberty is also the source of the label overlay.
-
-[osm-tiles]: https://operations.osmfoundation.org/policies/vector/
 
 ### Deliberately excluded
 
@@ -148,6 +145,8 @@ OpenFreeMap Liberty is also the source of the label overlay.
 - **Copernicus Data Space** — needs a pre-built Sentinel Hub configuration, not an env var.
 - **Planet and Maxar** — no free tier.
 - **OpenAerialMap** — per-image, not a basemap.
+- **OpenStreetMap's own vector map** — the tiles are open to any site, but its style and icons may only
+  be loaded from openstreetmap.org and localhost, so it works in development and fails once deployed.
 - **Mapbox Standard** — built on style features only Mapbox's own renderer has. Mapbox Streets here is
   v12, the last of the classic styles, with its `mapbox://` addresses rewritten by
   `src/lib/layers/mapboxStyle.ts`.
@@ -157,7 +156,7 @@ OpenFreeMap Liberty is also the source of the label overlay.
 
 | Chip             | Meaning                                                                    |
 | ---------------- | -------------------------------------------------------------------------- |
-| `open`           | CC BY, CC0 or public domain. Reuse freely with the credit shown.           |
+| `open`           | CC BY, CC0, ODbL or public domain. Reuse freely with the credit shown.     |
 | `licensed`       | You are using it under your own provider licence.                          |
 | `terms`          | Provider terms restrict reuse; intended for use inside their own products. |
 | `metered`        | Every tile is billed against your key. Panning costs requests.             |
@@ -273,14 +272,15 @@ the browser: a ceiling set too high blanks the pane, and a wrong tile size rende
 imagery a whole zoom level off, which in a comparison tool produces confidently wrong conclusions.
 
 1. Add the entry to `src/lib/layers/registry.ts`. Its `kind` says how pixels arrive — `xyz`,
-   `wmts`, `wms`, `style`, `cog` or `stac` — and nothing in the app is specific to a provider. A
+   `wmts`, `wms`, `style`, `cog` or `stac` — and nothing past that is specific to a provider
+   (one exception, for Mapbox's `mapbox://` addresses: see `docs/adr/0003`). A
    layer with a `time` spec gets a time control; `wmts`, `wms` and `stac` layers read their times
    from the service and fall back to the declared `series` only when it cannot be reached. A layer
    that only covers part of the Earth needs a `coverageNote` and a `probePoint`.
 2. Run `pnpm probe-tiles`. It checks points on several continents, and fails on a wrong tile
    size, an unreachable ceiling, a no-data placeholder served as a 200, a time-aware layer whose
    newest picture has fallen far behind its cadence, or a `style` layer whose document MapLibre
-   rejects or whose tiles, fonts or icons are gone. Mark a `style` layer drawn from vector tiles
+   rejects or whose tiles, fonts or icons are gone or refused to other sites. Mark a `style` layer drawn from vector tiles
    `vector: true`, or its pane is badged as upscaled.
 3. Run `pnpm test`. The registry guard tests pin the invariants.
 

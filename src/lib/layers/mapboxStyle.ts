@@ -20,7 +20,7 @@ export function mapboxStyleToken(url: string): string | undefined {
   return new URL(url).searchParams.get("access_token") ?? undefined;
 }
 
-/** Returns a new document. One with no `mapbox://` address in it comes back equivalent. */
+/** Returns a new document: https addresses for every `mapbox://` one, and no projection or fog. */
 export function forMapLibreRenderer(style: StyleSpecification, token: string): StyleSpecification {
   // `projection` is written `{ name }` rather than `{ type }`, which fails MapLibre's validation and
   // with it the whole style. The app sets its own. `fog` is a Mapbox-only property.

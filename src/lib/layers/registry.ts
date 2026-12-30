@@ -135,6 +135,8 @@ const METERED = (freeTier: string) =>
  */
 const MAPBOX_CREDIT = `© <a href="https://www.mapbox.com/about/maps/">Mapbox</a> © ${OSM} <strong><a href="https://apps.mapbox.com/feedback/">Improve this map</a></strong>`;
 
+const MAPTILER_CREDIT = `© <a href="https://www.maptiler.com/copyright/">MapTiler</a> © ${OSM}`;
+
 const MAPTILER_LICENCE = {
   ...METERED("100,000 requests/month"),
   url: "https://www.maptiler.com/terms/cloud/",
@@ -161,7 +163,7 @@ export const LAYERS: readonly Layer[] = [
     // explain the rest rather than MapLibre spraying 404s.
     maxzoom: 17,
     coverageNote: "8-50 cm across Europe, ~10 m elsewhere. Expect missing tiles above z12 outside Europe.",
-    note: "European national orthophotos over a global Sentinel-2 fallback. The only keyless layer here that is safe for commercial use.",
+    note: "European national orthophotos over a global Sentinel-2 fallback. The only keyless satellite basemap here that is safe for commercial use.",
     attribution: '<a href="https://versatiles.org/sources/">VersaTiles sources</a>',
     licence: {
       tier: "open",
@@ -534,7 +536,7 @@ export const LAYERS: readonly Layer[] = [
     // Load-bearing, not a duplicate of the vendor style: MapTiler's style.json declares its sources
     // as TileJSON `url`s, so the credit inside them never reaches our attribution control. Without
     // this string the pane would show no credit at all.
-    attribution: `© <a href="https://www.maptiler.com/copyright/">MapTiler</a> © ${OSM}`,
+    attribution: MAPTILER_CREDIT,
     wordmark: MAPTILER_WORDMARK,
     licence: MAPTILER_LICENCE,
     requiresKey: "VITE_MAPTILER_KEY",
@@ -603,27 +605,6 @@ export const LAYERS: readonly Layer[] = [
   },
 
   // ------------------------------------------------------------------------------- maps
-  {
-    id: "osm.vector",
-    label: "OpenStreetMap Vector",
-    provider: "osm",
-    category: "map",
-    kind: "style",
-    // The style behind the Shortbread layer on openstreetmap.org. It names no font server, so MapLibre
-    // draws its labels in the device's own fonts.
-    styleUrl: "https://vector.openstreetmap.org/styles/svwd/svwd03style.json",
-    vector: true,
-    minzoom: 0,
-    maxzoom: 14,
-    note: "OpenStreetMap's own vector map, from its own servers and rebuilt often. Labels use your device's fonts, so they differ between computers.",
-    // The second link is one their tile policy asks for.
-    attribution: `© ${OSM} <a href="https://www.openstreetmap.org/fixthemap">Report a map issue</a>`,
-    licence: {
-      tier: "open",
-      note: "Open data under ODbL. The tiles come from donated servers with no guarantee: their policy allows normal viewing, and forbids bulk downloads.",
-      url: "https://operations.osmfoundation.org/policies/vector/",
-    },
-  },
   {
     id: "openfreemap.liberty",
     label: "OpenFreeMap Liberty",
@@ -695,12 +676,12 @@ export const LAYERS: readonly Layer[] = [
     licence: VERSATILES_MAP_LICENCE,
   },
   {
-    id: "versatiles.graybeard",
-    label: "VersaTiles Graybeard",
+    id: "versatiles.gray",
+    label: "VersaTiles Gray",
     provider: "versatiles",
     category: "map",
     kind: "style",
-    styleUrl: "https://tiles.versatiles.org/assets/styles/graybeard/style.json",
+    styleUrl: "https://tiles.versatiles.org/assets/styles/gray/style.json",
     vector: true,
     minzoom: 0,
     maxzoom: 14,
@@ -709,16 +690,16 @@ export const LAYERS: readonly Layer[] = [
     licence: VERSATILES_MAP_LICENCE,
   },
   {
-    id: "versatiles.eclipse",
-    label: "VersaTiles Eclipse",
+    id: "versatiles.colorful_dark",
+    label: "VersaTiles Colorful Dark",
     provider: "versatiles",
     category: "map",
     kind: "style",
-    styleUrl: "https://tiles.versatiles.org/assets/styles/eclipse/style.json",
+    styleUrl: "https://tiles.versatiles.org/assets/styles/colorful-dark/style.json",
     vector: true,
     minzoom: 0,
     maxzoom: 14,
-    note: "A dark map that keeps Colorful's full detail, where OpenFreeMap Dark drops much of it.",
+    note: "Colorful on a dark ground, with all its detail, where OpenFreeMap Dark drops much of it.",
     attribution: VERSATILES_MAP,
     licence: VERSATILES_MAP_LICENCE,
   },
@@ -731,9 +712,10 @@ export const LAYERS: readonly Layer[] = [
     styleUrl: "https://api.maptiler.com/maps/streets-v4/style.json?key={KEY}",
     vector: true,
     minzoom: 0,
+    // UNVERIFIED: MapTiler's documented ceiling. No key was available to measure it.
     maxzoom: 15,
     note: "MapTiler's general street map, from their own tiles of OpenStreetMap and other data.",
-    attribution: `© <a href="https://www.maptiler.com/copyright/">MapTiler</a> © ${OSM}`,
+    attribution: MAPTILER_CREDIT,
     wordmark: MAPTILER_WORDMARK,
     licence: MAPTILER_LICENCE,
     requiresKey: "VITE_MAPTILER_KEY",
@@ -749,9 +731,10 @@ export const LAYERS: readonly Layer[] = [
     styleUrl: "https://api.maptiler.com/maps/outdoor-v4/style.json?key={KEY}",
     vector: true,
     minzoom: 0,
+    // UNVERIFIED: MapTiler's documented ceiling. No key was available to measure it.
     maxzoom: 15,
     note: "For hiking: contour lines, relief, trails and peaks.",
-    attribution: `© <a href="https://www.maptiler.com/copyright/">MapTiler</a> © ${OSM}`,
+    attribution: MAPTILER_CREDIT,
     wordmark: MAPTILER_WORDMARK,
     licence: MAPTILER_LICENCE,
     requiresKey: "VITE_MAPTILER_KEY",
@@ -769,6 +752,7 @@ export const LAYERS: readonly Layer[] = [
     styleUrl: "https://api.mapbox.com/styles/v1/mapbox/streets-v12?access_token={KEY}",
     vector: true,
     minzoom: 0,
+    // UNVERIFIED: Mapbox's documented ceiling. No key was available to measure it.
     maxzoom: 16,
     note: "Mapbox's classic street map, from OpenStreetMap and their own data.",
     attribution: MAPBOX_CREDIT,

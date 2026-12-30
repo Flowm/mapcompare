@@ -11,8 +11,10 @@ import { labelOverlayStyleUrl } from "@/lib/layers/registry";
  * `sprite` are style-level properties and cannot be changed after a style has loaded, so the
  * overlay's font and sprite endpoints have to be merged in before the style is applied.
  *
+ * Owning it is also what lets a Mapbox document be loaded at all: see `mapboxStyle.ts`.
+ *
  * The cache is keyed on the resolved URL, so panes showing the same provider share one
- * request, and the standalone OpenFreeMap Liberty basemap shares its fetch with the label
+ * request, and the standalone OpenFreeMap Liberty map shares its fetch with the label
  * overlay that is extracted from the same document.
  */
 
