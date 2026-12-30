@@ -60,8 +60,14 @@ export function providerLabel(layer: Layer): string {
 
 // ------------------------------------------------------------------------------ facets
 
-export const CATEGORY_LABELS: Record<Category, string> = { basemap: "Basemaps", satellite: "Satellite", map: "Maps" };
-export const ORBIT_LABELS: Record<Orbit, string> = { leo: "LEO", geo: "GEO" };
+export const CATEGORY_LABELS: Record<Category, string> = { basemap: "Imagery", satellite: "Satellite", map: "Maps" };
+/** What tells the Categories apart, since a satellite picture is imagery too. */
+export const CATEGORY_HINTS: Record<Category, string> = {
+  basemap: "Seamless and cloud-free, pieced together from many dates",
+  satellite: "A specific day or time, clouds included",
+  map: "Drawn maps with streets and place names",
+};
+export const ORBIT_LABELS: Record<Orbit, string> = { leo: "Low orbit", geo: "Geostationary" };
 export const CADENCE_LABELS: Record<Cadence, string> = { "sub-daily": "Sub-daily", daily: "Daily", monthly: "Monthly", yearly: "Yearly", static: "Static" };
 
 /**

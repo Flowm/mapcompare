@@ -85,7 +85,10 @@ export interface Provider {
 /** Every Provider the catalogue credits, so a misspelt key fails the build rather than the filter. */
 export type ProviderId = "versatiles" | "esri" | "eox" | "nasa-gibs" | "eumetsat" | "satvis" | "mapbox" | "maptiler" | "stadia" | "here" | "openfreemap" | "added";
 
-/** What kind of picture a Layer is. See CONTEXT.md: basemap hides when, satellite shows when. */
+/**
+ * What kind of picture a Layer is. See CONTEXT.md: imagery hides when, satellite shows when.
+ * Imagery is written `basemap`, its old name, because saved and shared Added Layers carry it.
+ */
 export type Category = "basemap" | "satellite" | "map";
 
 /** Where the sensor behind a satellite Layer sits. */

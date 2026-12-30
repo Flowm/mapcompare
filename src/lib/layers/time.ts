@@ -320,7 +320,7 @@ export function timeShiftedBy(domain: TimeDomain, t: number, delta: number): num
 
 /**
  * Whether a Layer has its own picture of a moment: a satellite Layer with Times, which shows when.
- * A basemap hides when (CONTEXT.md), so a moment means nothing to it, and asking EOX for 2026
+ * Imagery hides when (CONTEXT.md), so a moment means nothing to it, and asking EOX for 2026
  * would only earn a "showing 2025" warning. These are the Layers one moment is set across.
  */
 export function showsMoment(layer: Layer): layer is Layer & { time: TimeSpec } {

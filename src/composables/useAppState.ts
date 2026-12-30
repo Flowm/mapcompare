@@ -192,7 +192,7 @@ function reconcilePanes(next: Mode): void {
  * the rest. No moment means every pane follows the latest, each to its own newest picture, rather
  * than all being pinned to this minute's.
  *
- * Basemaps keep their own Time: see showsMoment.
+ * Imagery keeps its own Time: see showsMoment.
  */
 function showOnEveryPane(moment: string | undefined): void {
   panes.value.forEach((pane, index) => {

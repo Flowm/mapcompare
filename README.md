@@ -28,7 +28,7 @@ over the same street. Hence this.
 - **1–4 synced panes**, a **swipe curtain** with a pixel-exact seam, and **blink** for spotting
   subtle differences — hold `B` to peek at the other layer, `Space` or the on-screen control to
   stay on it
-- **Basemaps**: VersaTiles, Esri World Imagery, Esri Clarity, Esri Wayback (one dated snapshot
+- **Imagery**: VersaTiles, Esri World Imagery, Esri Clarity, Esri Wayback (one dated snapshot
   per year back to 2014), Sentinel-2 cloudless 2018–2025, plus Mapbox, MapTiler, Stadia, ArcGIS
   and HERE when you supply a key
 - **Vector maps** of OpenStreetMap from OpenFreeMap and VersaTiles, and from MapTiler and Mapbox when you
@@ -37,8 +37,8 @@ over the same street. Hence this.
   and GOES-West every ten minutes, Meteosat-12 from EUMETSAT, and an hourly mosaic of all four
   geostationary disks. Each layer asks its service which times exist, so missing days are stepped
   over, struck through in the calendar, and a late satellite is never shown as black
-- **Filter and group the catalogue** by type (basemap, satellite, map), orbit (LEO, GEO),
-  cadence and provider
+- **Filter and group the catalogue** by type (imagery, satellite, map), cadence and
+  provider, and satellite layers by orbit
 - **Optional label overlay** from OpenFreeMap (place names, borders and coastlines), drawn
   identically over every pane of imagery. Maps keep their own labels
 - **Globe** (`G`, or the Globe button): every pane drawn on a 3D globe instead of the flat

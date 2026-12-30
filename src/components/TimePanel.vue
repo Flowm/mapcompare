@@ -388,7 +388,7 @@ function setSynced(on: boolean) {
     </div>
 
     <!-- The other satellite panes: the same moment everywhere, GOES-East beside Meteosat at one
-         instant, once or for as long as the panes stay synced. Basemaps keep their own Time. -->
+         instant, once or for as long as the panes stay synced. Imagery keeps its own Time. -->
     <div v-if="canSync" class="border-default space-y-1.5 border-t pt-3">
       <div class="flex gap-1.5">
         <UTooltip v-if="!timesSynced" :text="applyTip">

@@ -20,7 +20,7 @@ World Imagery or VIIRS NOAA-20 true colour. A Pane shows exactly one Layer, so a
 be meaningful on its own; a transparent product that only makes sense drawn over something
 else is not a Layer.
 
-_Avoid_: basemap (that is one Category of Layer), source, provider.
+_Avoid_: basemap, source, provider.
 
 ## Added Layer
 
@@ -54,7 +54,7 @@ Layer at different Times is a Comparison in its own right.
 Each Pane has its own Time. A Pane that never chose one shows the Layer's latest.
 
 The satellite Panes can be **synced**: then they share one moment, and a Time chosen on any of
-them is shown on all of them, each at its own Precision. Basemaps keep their own Time. Copying a
+them is shown on all of them, each at its own Precision. Imagery keeps its own Time. Copying a
 Time to every Pane once is not syncing: afterwards each Pane moves on its own again.
 
 _Avoid_: variant, date, vintage (as the general term; a vintage is one kind of Time).
@@ -72,14 +72,18 @@ A **frame** is recorded at its instant and is finished as soon as it is publishe
 
 What kind of picture a Layer is. Every Layer has exactly one:
 
-- **basemap**: hides when. Pixels are chosen across time to be cloud-free and seamless, as in
+- **imagery**: hides when. Pixels are chosen across time to be cloud-free and seamless, as in
   Esri World Imagery, EOX cloudless or a Wayback snapshot.
 - **satellite**: shows when. Every pixel comes from within one Period, clouds and all, however
   many orbits or platforms were stitched together to cover the Earth.
 - **map**: a cartographic drawing of the world rather than a picture of it.
 
-Built from satellite data is not the test: EOX cloudless is Sentinel-2 imagery and still a
-basemap.
+Built from satellite data is not the test: EOX cloudless comes from Sentinel-2 and is still
+imagery, not satellite.
+
+Imagery was once called basemap, and is still written `basemap` in code, storage and links.
+
+_Avoid_: basemap (every Category can be one).
 
 ## Orbit
 

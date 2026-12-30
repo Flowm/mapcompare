@@ -21,8 +21,13 @@ import { useViewport } from "./useViewport";
 /** The desktop side column. Persisted: closing it to reclaim the width should survive a reload. */
 const columnOpen = useLocalStorage("mapcompare:layer-panel", true);
 
-/** How the catalogue is grouped, in the manager and every picker alike. A viewing preference. */
-const groupBy = useLocalStorage<GroupBy>("mapcompare:group-by", "provider");
+/**
+ * How the catalogue is grouped, in the manager and every picker alike. A viewing preference.
+ *
+ * Not the older `mapcompare:group-by` key: that one had the old default, by provider, written into
+ * it on every visit, so nobody who had been here before would have seen the new default.
+ */
+const groupBy = useLocalStorage<GroupBy>("mapcompare:group", "category");
 
 const { isCompact } = useViewport();
 

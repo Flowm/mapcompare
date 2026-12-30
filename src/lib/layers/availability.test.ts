@@ -81,8 +81,8 @@ describe("groupLayers", () => {
     expect(byProvider.find((g) => g.key === "nasa-gibs")?.label).toBe("NASA GIBS");
   });
 
-  it("groups by Category into basemaps, satellite and maps", () => {
-    expect(byCategory.map((g) => g.label).toSorted()).toStrictEqual(["Basemaps", "Maps", "Satellite"]);
+  it("groups by Category into imagery, satellite and maps", () => {
+    expect(byCategory.map((g) => g.label).toSorted()).toStrictEqual(["Imagery", "Maps", "Satellite"]);
   });
 
   it("keeps disabled entries in place rather than hiding or sinking them", () => {

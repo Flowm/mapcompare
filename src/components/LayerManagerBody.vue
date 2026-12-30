@@ -14,6 +14,7 @@ import { useViewport } from "@/composables/useViewport";
 import { isAddedLayer } from "@/lib/layers/added";
 import {
   CADENCE_LABELS,
+  CATEGORY_HINTS,
   CATEGORY_LABELS,
   type GroupBy,
   groupLayers,
@@ -123,7 +124,9 @@ const facets = computed(() => ({
 function toggle<K extends "categories" | "orbits" | "cadences">(facet: K, value: LayerFilter[K][number]) {
   const current = facetFilter.value[facet] as readonly string[];
   const nextValues = current.includes(value) ? current.filter((v) => v !== value) : [...current, value];
-  facetFilter.value = { ...facetFilter.value, [facet]: nextValues };
+  const next = { ...facetFilter.value, [facet]: nextValues };
+  // The Orbit row leaves with the Satellite chip, and must not go on filtering unseen.
+  facetFilter.value = next.categories.includes("satellite") ? next : { ...next, orbits: [] };
 }
 
 /** A select item cannot carry an empty value, so "every provider" needs a name of its own. */
@@ -136,8 +139,8 @@ const providerItems = computed(() => [
 ]);
 
 const GROUPINGS: { value: GroupBy; label: string }[] = [
-  { value: "provider", label: "by provider" },
   { value: "category", label: "by type" },
+  { value: "provider", label: "by provider" },
 ];
 
 function pickProvider(value: unknown) {
@@ -200,19 +203,23 @@ type Facet = "categories" | "orbits" | "cadences";
  * Each facet's chips, so the template renders a chip one way. Each chip carries its own toggle,
  * which keeps the facet and its value typed together instead of re-dispatching on the facet.
  */
-function chipsFor<K extends Facet>(facet: K, options: [LayerFilter[K][number], string][]) {
+function chipsFor<K extends Facet>(facet: K, options: [LayerFilter[K][number], string][], hints?: Record<LayerFilter[K][number], string>) {
   return options.map(([value, label]) => ({
     key: `${facet}:${value}`,
     label,
+    hint: hints?.[value],
     on: (facetFilter.value[facet] as readonly string[]).includes(value),
     toggle: () => toggle(facet, value),
   }));
 }
 
-/** One labelled row per facet, so it reads which chips are alternatives to each other. */
+/**
+ * One labelled row per facet, so it reads which chips are alternatives to each other. Orbit only
+ * once Satellite is chosen: no other Layer has one, so beside the rest it could only empty the list.
+ */
 const facetRows = computed(() => [
-  { key: "categories", label: "Type", chips: chipsFor("categories", facets.value.categories) },
-  { key: "orbits", label: "Orbit", chips: chipsFor("orbits", facets.value.orbits) },
+  { key: "categories", label: "Type", chips: chipsFor("categories", facets.value.categories, CATEGORY_HINTS) },
+  ...(facetFilter.value.categories.includes("satellite") ? [{ key: "orbits", label: "Orbit", chips: chipsFor("orbits", facets.value.orbits) }] : []),
   { key: "cadences", label: "Cadence", chips: chipsFor("cadences", facets.value.cadences) },
 ]);
 </script>
@@ -249,7 +256,7 @@ const facetRows = computed(() => [
     <div class="border-default shrink-0 space-y-1.5 border-b p-1.5">
       <div class="flex items-center gap-1">
         <UInput :id="SEARCH_ID" v-model="query" type="search" icon="i-lucide-search" size="xs" placeholder="Filter layers…" aria-label="Filter layers" class="min-w-0 flex-1" />
-        <UTooltip :text="filtersOpen ? 'Hide filters' : 'Filter by type, orbit, cadence and provider'">
+        <UTooltip :text="filtersOpen ? 'Hide filters' : 'Filter by type, cadence and provider'">
           <UButton
             size="xs"
             icon="i-lucide-sliders-horizontal"
@@ -272,15 +279,15 @@ const facetRows = computed(() => [
         <template v-for="row in facetRows" :key="row.key">
           <span :id="`facet-${row.key}`" class="text-dimmed text-[10px]">{{ row.label }}</span>
           <div class="flex flex-wrap gap-1" role="group" :aria-labelledby="`facet-${row.key}`">
-            <UButton
-              v-for="chip in row.chips"
-              :key="chip.key"
-              size="xs"
-              v-bind="pressed(chip.on, 'soft')"
-              :label="chip.label"
-              class="px-1.5 py-0.5 text-[10px] pointer-coarse:px-2.5 pointer-coarse:py-1.5"
-              @click="chip.toggle"
-            />
+            <UTooltip v-for="chip in row.chips" :key="chip.key" :text="chip.hint" :disabled="!chip.hint" :content="{ side: 'top' }">
+              <UButton
+                size="xs"
+                v-bind="pressed(chip.on, 'soft')"
+                :label="chip.label"
+                class="px-1.5 py-0.5 text-[10px] pointer-coarse:px-2.5 pointer-coarse:py-1.5"
+                @click="chip.toggle"
+              />
+            </UTooltip>
           </div>
         </template>
 
