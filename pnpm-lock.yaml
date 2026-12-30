@@ -231,6 +231,9 @@ importers:
       '@iconify-json/lucide':
         specifier: ^1.2.169
         version: 1.2.169
+      '@maplibre/maplibre-gl-style-spec':
+        specifier: ^27.7.0
+        version: 27.7.0
       '@types/node':
         specifier: ^26.6.12
         version: 26.6.12
