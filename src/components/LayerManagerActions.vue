@@ -1,16 +1,17 @@
 <script setup lang="ts">
 import { computed } from "vue";
 
+import LayerIconLegend from "@/components/LayerIconLegend.vue";
 import { useApiKeys } from "@/composables/useApiKeys";
 import { useDialogs } from "@/composables/useDialogs";
 import { layerStatuses } from "@/lib/layers/availability";
 import { LAYERS } from "@/lib/layers/registry";
 
 /**
- * The layer manager's two ways out: the API keys and the sources table.
+ * The layer manager's two ways out, the API keys and the sources table, and the key to its icons.
  *
  * They belong to the catalogue, not to the app header: one is why some rows are greyed out, the
- * other is the long form of the licence word on every row. Each shell pins them where they stay
+ * other is the long form of the licence icons. Each shell pins them where they stay
  * in view, which on a phone means the drawer's header, since its bottom edge is below the screen
  * at half height.
  */
@@ -25,4 +26,5 @@ const gatedCount = computed(() => layerStatuses(LAYERS, keys.value).filter((s) =
     API keys<span v-if="gatedCount > 0" class="text-muted">{{ gatedCount }}<span class="sr-only"> layers need one</span></span>
   </UButton>
   <UButton size="xs" color="neutral" variant="ghost" icon="i-lucide-book-open" label="Sources &amp; licences" @click="openSources" />
+  <LayerIconLegend />
 </template>

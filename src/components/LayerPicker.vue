@@ -4,13 +4,18 @@ import UDrawer from "@nuxt/ui/components/Drawer.vue";
 import UPopover from "@nuxt/ui/components/Popover.vue";
 import { type Component, computed, ref } from "vue";
 
+import { DETAIL_CARD } from "@/components/detailCard";
+import LayerDetail from "@/components/LayerDetail.vue";
+import LayerLicenceIcon from "@/components/LayerLicenceIcon.vue";
+import LayerTypeIcon from "@/components/LayerTypeIcon.vue";
 import { LayerPickerList } from "@/components/lazy";
 import TimeControl from "@/components/TimeControl.vue";
+import { useApiKeys } from "@/composables/useApiKeys";
 import { useAppState } from "@/composables/useAppState";
 import { findLayer } from "@/composables/useCatalogue";
 import { useLayerPanel } from "@/composables/useLayerPanel";
 import { useViewport } from "@/composables/useViewport";
-import { licenceClasses } from "@/lib/layers/licence";
+import { layerStatus } from "@/lib/layers/availability";
 import { type Layer, type PaneLayer, paneLayer } from "@/lib/layers/types";
 
 /**
@@ -35,6 +40,7 @@ const emit = defineEmits<{ update: [layer: PaneLayer] }>();
 const { activePane, openManagerSearch, focusPane } = useLayerPanel();
 const { isCompact } = useViewport();
 const { mode, panes } = useAppState();
+const { keys } = useApiKeys();
 
 /** `activePane` outlives the pane it pointed at when the mode shrinks the deck, as in the manager. */
 const isTarget = computed(() => props.index === Math.min(activePane.value, panes.value.length - 1));
@@ -87,8 +93,15 @@ function showEverything() {
         :aria-label="`Layer for pane ${index + 1}: ${current?.label ?? layer.layerId}`"
       >
         <span class="rounded px-1 font-mono text-[10px]" :class="isTarget ? 'bg-primary text-ink-950' : 'bg-ink-800 text-default'">{{ index + 1 }}</span>
-        <span v-if="current" class="size-1.5 shrink-0 rounded-full" :class="licenceClasses(current).dot" />
-        <span class="truncate">{{ current?.label ?? layer.layerId }}</span>
+        <!-- Inside the button, not around it: the popover needs the button itself as its trigger. -->
+        <UTooltip :disabled="!current || open" disable-hoverable-content :ui="{ content: DETAIL_CARD }">
+          <span class="flex min-w-0 items-center gap-1.5">
+            <LayerTypeIcon v-if="current" :layer="current" />
+            <span class="truncate">{{ current?.label ?? layer.layerId }}</span>
+            <LayerLicenceIcon v-if="current" :layer="current" />
+          </span>
+          <template v-if="current" #content><LayerDetail :entry="layerStatus(current, keys)" /></template>
+        </UTooltip>
         <UIcon name="i-lucide-chevron-down" class="text-muted size-3.5 shrink-0" />
       </button>
 

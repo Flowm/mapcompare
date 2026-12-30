@@ -21,7 +21,7 @@ export function hasKey(value: string | undefined): boolean {
 export interface LayerStatus {
   layer: Layer;
   enabled: boolean;
-  /** Present iff `!enabled`. `message` is rendered visibly, not only as a tooltip. */
+  /** Present iff `!enabled`. */
   disabled?: {
     code: "missing-key";
     key: ApiKeyName;
@@ -58,9 +58,23 @@ export function providerLabel(layer: Layer): string {
   return PROVIDERS[layer.provider].label;
 }
 
+/**
+ * A Layer's label with its Provider's name taken off the front, for a list already under that
+ * Provider's header. `provider` is empty where the label does not start with it.
+ */
+export function splitProvider(layer: Layer): { provider: string; rest: string } {
+  const provider = providerLabel(layer);
+  return layer.label.startsWith(`${provider} `) ? { provider, rest: layer.label.slice(provider.length + 1) } : { provider: "", rest: layer.label };
+}
+
 // ------------------------------------------------------------------------------ facets
 
 export const CATEGORY_LABELS: Record<Category, string> = { basemap: "Imagery", satellite: "Satellite", map: "Maps" };
+/** One Layer's Category, where the label above names a group of them. */
+export const CATEGORY_NAMES: Record<Category, string> = { basemap: "Imagery", satellite: "Satellite", map: "Map" };
+export const CATEGORY_ICONS: Record<Category, string> = { basemap: "i-lucide-image", satellite: "i-lucide-satellite", map: "i-lucide-map" };
+/** Marks a Layer that still needs an API key. */
+export const KEY_ICON = "i-lucide-key-round";
 /** What tells the Categories apart, since a satellite picture is imagery too. */
 export const CATEGORY_HINTS: Record<Category, string> = {
   basemap: "Seamless and cloud-free, pieced together from many dates",

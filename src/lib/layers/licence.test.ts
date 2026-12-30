@@ -12,6 +12,11 @@ describe("LICENCE_TIERS", () => {
     }
   });
 
+  it("tells every tier apart by its icon alone", () => {
+    const icons = Object.values(LICENCE_TIERS).map((info) => info.icon);
+    expect(new Set(icons).size).toBe(icons.length);
+  });
+
   it("covers every tier used in the registry", () => {
     for (const provider of LAYERS) {
       expect(licenceInfo(provider.licence.tier), provider.id).toBeDefined();

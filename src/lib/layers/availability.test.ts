@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { groupLayers, hasKey, layerStatus, layerStatuses, matchesFilter, NO_FILTER } from "./availability";
+import { groupLayers, hasKey, layerStatus, layerStatuses, matchesFilter, NO_FILTER, splitProvider } from "./availability";
 import { getLayer, LAYERS } from "./registry";
 
 const mapbox = getLayer("mapbox.satellite")!;
@@ -63,6 +63,18 @@ describe("layerStatuses", () => {
   it("preserves registry order", () => {
     const ids = layerStatuses(LAYERS, {}).map((s) => s.layer.id);
     expect(ids).toStrictEqual(LAYERS.map((p) => p.id));
+  });
+});
+
+describe("splitProvider", () => {
+  it("takes the Provider's name off the front of a label, and only there", () => {
+    expect(splitProvider(getLayer("versatiles.gray")!)).toStrictEqual({ provider: "VersaTiles", rest: "Gray" });
+    expect(splitProvider(getLayer("arcgis.imagery")!)).toStrictEqual({ provider: "", rest: "ArcGIS Imagery (licensed)" });
+  });
+
+  it("leaves every Layer a name of its own under its Provider", () => {
+    const names = LAYERS.map((layer) => `${layer.provider}/${splitProvider(layer).rest}`);
+    expect(new Set(names).size).toBe(names.length);
   });
 });
 
