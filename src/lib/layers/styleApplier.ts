@@ -4,7 +4,7 @@ import { forMapLibre, planSourceSwap, withoutAttribution } from "./sourceSwap";
 
 /** The part of a MapLibre map the applier drives. Narrow so it can be faked in a test. */
 export interface ApplierMap {
-  setStyle(style: StyleSpecification): unknown;
+  setStyle(style: StyleSpecification, options?: { diff: boolean }): unknown;
   getSource(id: string): unknown;
   getLayer(id: string): unknown;
   addSource(id: string, source: SourceSpecification): unknown;
@@ -244,7 +244,11 @@ export function createStyleApplier<T>(map: ApplierMap, options: StyleApplierOpti
     // restyling the picture on screen first and starting the swap again.
     dropAll();
     options.onReplace?.();
-    map.setStyle(toLive(next));
+    // From one vendor's map to another's, MapLibre's diff changes the font server before it removes the
+    // old map, whose fonts the new server does not have: a burst of 404s for labels about to go. Labels
+    // coming or going over imagery do not have two, and there the diff is what keeps the imagery loaded.
+    const changesFonts = shown?.glyphs !== undefined && next.glyphs !== undefined && shown.glyphs !== next.glyphs;
+    map.setStyle(toLive(next), { diff: !changesFonts });
     show(next, token);
   }
 }

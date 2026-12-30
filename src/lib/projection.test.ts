@@ -14,6 +14,12 @@ describe("applyProjection", () => {
     expect(applyProjection(BASE, "mercator")).toBe(BASE);
   });
 
+  it("flattens a style that declares a globe of its own, as VersaTiles' maps do", () => {
+    const globe: StyleSpecification = { ...BASE, projection: { type: "globe" } };
+    expect(applyProjection(globe, "mercator").projection).toEqual({ type: "mercator" });
+    expect(globe.projection).toEqual({ type: "globe" });
+  });
+
   it("switches the projection to the globe", () => {
     expect(applyProjection(BASE, "globe").projection).toEqual({ type: "globe" });
   });
