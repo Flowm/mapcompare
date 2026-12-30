@@ -12,10 +12,11 @@
  * and reads the pixel dimensions out of the returned image.
  *
  * A style Layer is checked differently, because its document decides everything: that MapLibre would
- * accept the document, and that the tiles, fonts and icons it names are all served.
+ * accept the document, and that the tiles, fonts and icons it names are all
+ * served, and served to other sites: a document only its own vendor may load works in no browser here.
  *
  *   pnpm run probe-tiles
- *   pnpm run probe-tiles osm versatiles.eclipse   # only the ids starting with one of these
+ *   pnpm run probe-tiles openfreemap versatiles.gray   # only the ids starting with one of these
  *
  * The freshness check exists because Layers die quietly: Suomi NPP stopped eleven days before
  * this was written, and its tiles simply began to 404. A time-aware Layer is FAIL when its newest
@@ -23,7 +24,7 @@
  * uses to mark a Layer "ended" — or when its service cannot say which Times it has.
  *
  * Times are resolved with the app's own `time.ts` and `discovery.ts`, imported straight from
- * src: Node strips their types, and neither imports anything that needs a bundler.
+ * src, as is `mapboxStyle.ts`: Node strips their types, and none imports anything that needs a bundler.
  *
  * Keyed Layers are skipped unless the matching VITE_* var is exported into the shell.
  * Redirects are followed: Esri Wayback answers 301 for most tiles, pointing at whichever
@@ -282,6 +283,22 @@ function isNoData(result, controlHash) {
   return result.placeholder || (controlHash !== undefined && result.hash === controlHash);
 }
 
+/**
+ * Any site but the vendor's own. The browser refuses a style, tile, font or icon that is not served to
+ * the site asking, and Node does not, so without asking as one a Layer that fails for every visitor
+ * reads as fine. OpenStreetMap's own style did: it is served to openstreetmap.org and localhost alone.
+ */
+const ORIGIN = "https://example.com";
+
+/** What is wrong with fetching `url` from another site, or `undefined`. */
+async function crossOriginFault(url) {
+  const res = await fetch(url, { headers: { "User-Agent": "mapcompare-probe", Origin: ORIGIN, Referer: `${ORIGIN}/` } });
+  await res.body?.cancel();
+  if (!res.ok) return `answers ${res.status}`;
+  const allowed = res.headers.get("access-control-allow-origin");
+  return allowed === "*" || allowed === ORIGIN ? undefined : "is not served to other sites, so no browser can load it here";
+}
+
 /** The first font stack a style names literally, for one glyph request. */
 function fontStack(style) {
   for (const { layout } of style.layers) {
@@ -305,18 +322,22 @@ async function probeStyle(p, errors, notes) {
   for (const { message } of validateStyleMin(style).slice(0, 3)) errors.push(`MapLibre rejects the style: ${message}`);
 
   const expectOk = async (what, address) => {
-    const { status } = await probe(address);
-    if (status !== 200) errors.push(`${what} answers ${status}`);
+    const fault = await crossOriginFault(address);
+    if (fault) errors.push(`${what} ${fault}`);
   };
+  await expectOk("the style", url);
 
   const ceilings = [];
   for (const [id, source] of Object.entries(style.sources)) {
-    if (source.type !== "vector") continue;
+    if (source.type !== "vector" && source.type !== "raster") continue;
+    if (!source.tiles) await expectOk(`${id}'s description`, source.url);
     const described = source.tiles ? source : JSON.parse(await text(source.url));
     const template = new URL(described.tiles[0].replaceAll("{", "%7B").replaceAll("}", "%7D"), source.url).href.replaceAll("%7B", "{").replaceAll("%7D", "}");
     const maxzoom = source.maxzoom ?? described.maxzoom;
-    ceilings.push(maxzoom);
-    for (const point of POINTS.filter((candidate) => !candidate.remote)) await expectOk(`${id} at z${maxzoom} over ${point.name}`, buildUrl({ tile: template }, maxzoom, point));
+    // Imagery thins out near its ceiling, which `maxzoom` in the registry already allows for.
+    const zoom = source.type === "raster" ? Math.min(COVERAGE_ZOOM, maxzoom ?? COVERAGE_ZOOM) : maxzoom;
+    if (source.type === "vector") ceilings.push(maxzoom);
+    for (const point of POINTS.filter((candidate) => !candidate.remote)) await expectOk(`${id} at z${zoom} over ${point.name}`, buildUrl({ tile: template }, zoom, point));
   }
   // The deepest source is the map itself; a coarser one beside it is land cover or relief.
   if (ceilings.length > 0 && Math.max(...ceilings) !== p.maxzoom) notes.push(`the registry says z${p.maxzoom}, the style's tiles stop at z${Math.max(...ceilings)}`);
@@ -345,7 +366,9 @@ if (layers.length === 0) {
 
 const now = new Date();
 let problems = 0;
-console.log(`Probing ${layers.length} Layers at their declared maxzoom and one level above, and every time-aware Layer for freshness.\n`);
+console.log(
+  `Probing ${layers.length} Layers: tiles at their declared maxzoom and one level above, style documents and what they name, and every time-aware Layer for freshness.\n`,
+);
 
 function report(p, errors, notes, detail) {
   if (errors.length > 0) problems += 1;
