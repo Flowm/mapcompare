@@ -16,8 +16,9 @@ on its side counts too (`useViewport`, mirrored by the `compact:` CSS variant):
 - **Grid panes follow the deck's shape.** In a portrait deck, two and three panes are equal rows,
   not columns. The deck's own size decides, not the screen's orientation. Panes stay equal-sized,
   for the same reason `g3` is three tracks rather than two over one.
-- **The layer manager is a bottom drawer**, half height first so the map stays visible. A pane's
-  picker is a drawer too, because a pane in portrait can be too short to hang a list off.
+- **The layer manager is a bottom drawer**, a little over half height first so the map stays
+  visible. A pane's picker is a drawer too, because a pane in portrait can be too short to hang a
+  list off.
 - **Explanations open on tap.** A `UTooltip` only names a control. Anything that explains
   something (a licence, a substituted time, a refused tile) is a popover. The layer lists mark type,
   licence and a missing key with icons, and a hover card puts them in words. That card is an extra:

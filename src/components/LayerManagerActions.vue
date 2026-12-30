@@ -13,7 +13,7 @@ import { LAYERS } from "@/lib/layers/registry";
  * They belong to the catalogue, not to the app header: one is why some rows are greyed out, the
  * other is the long form of the licence marks. Each shell pins them where they stay
  * in view, which on a phone means the drawer's header, since its bottom edge is below the screen
- * at half height.
+ * until it is raised to full height.
  */
 
 const { keys } = useApiKeys();
