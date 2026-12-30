@@ -18,6 +18,17 @@ const { managerOpen, closeManager } = useLayerPanel();
 const { isCompact } = useViewport();
 
 /**
+ * The drawer's heights, as shares of the screen: about half, then full. The first leaves room for
+ * the panes, the search and a few layers, with the pane being changed still in view above.
+ *
+ * Which one it is at has to be bound, not left to the drawer. It opens at the first either way, but
+ * unbound it does not know that until it has moved once, and takes the first tap inside it for a
+ * drag that ended at the top: choosing a layer then covered the map it was chosen for.
+ */
+const SNAP_POINTS = [0.62, 1];
+const snapPoint = ref<number | string | null>(SNAP_POINTS[0]!);
+
+/**
  * The column is open from the start on desktop, and its catalogue is most of what the app mounts.
  * Mounted along with the maps it held them up twice: as script, and again in the layout MapLibre
  * forces to size its canvas. So on startup it waits for the first paint, which has the maps
@@ -28,7 +39,14 @@ onMounted(() => requestAnimationFrame(() => setTimeout(() => (painted.value = tr
 </script>
 
 <template>
-  <UDrawer v-if="isCompact" v-model:open="managerOpen" title="Layers" :snap-points="[0.55, 1]" :ui="{ content: 'h-[95dvh]', body: 'flex min-h-0 flex-col p-0 sm:p-0' }">
+  <UDrawer
+    v-if="isCompact"
+    v-model:open="managerOpen"
+    title="Layers"
+    v-model:active-snap-point="snapPoint"
+    :snap-points="SNAP_POINTS"
+    :ui="{ content: 'h-[95dvh]', handle: 'mt-2.5', container: 'gap-1 pt-2', body: 'flex min-h-0 flex-col p-0 sm:p-0' }"
+  >
     <!-- In the header, not a footer: at half height the drawer's bottom edge is below the screen. -->
     <template #actions>
       <LayerManagerActions />

@@ -228,7 +228,9 @@ const facetRows = computed(() => [
 </script>
 
 <template>
-  <div class="flex min-h-0 flex-1 flex-col">
+  <!-- The list scrolls under the panes and the search, which stay in reach. On a phone on its side
+       those two fill the drawer and leave the list no height at all, so there everything scrolls. -->
+  <div class="short:overflow-y-auto flex min-h-0 flex-1 flex-col">
     <div class="border-default shrink-0 border-b p-1.5">
       <div class="flex items-center justify-between px-1 pb-1">
         <span class="text-muted text-[10px] font-semibold tracking-wide uppercase">Panes</span>
@@ -320,7 +322,7 @@ const facetRows = computed(() => [
       </p>
     </div>
 
-    <div class="min-h-0 flex-1 overflow-y-auto pb-2">
+    <div class="short:flex-none short:overflow-visible min-h-0 flex-1 overflow-y-auto pb-2">
       <div v-for="group in groups" :key="group.key" class="pb-1">
         <p class="bg-ink-900/95 text-muted sticky top-0 z-10 px-2.5 py-1 text-[10px] font-semibold tracking-wide uppercase backdrop-blur">{{ group.label }}</p>
 
