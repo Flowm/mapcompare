@@ -15,7 +15,7 @@
     "probe-tiles": "node scripts/probe-tiles.mjs",
     "fetch-wayback": "node scripts/fetch-wayback-releases.mjs",
     "deploy": "pnpm build && wrangler deploy",
-    "deploy:preview": "pnpm build && wrangler versions upload --preview-alias preview-$(git rev-parse --short=8 HEAD)"
+    "deploy:preview": "pnpm build && wrangler preview"
   },
   "dependencies": {
     "@fontsource-variable/instrument-sans": "^6.0.0",
