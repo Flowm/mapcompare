@@ -10,7 +10,7 @@ import type { Layer, StacLayer, TimeValue, WmsLayer, WmtsLayer } from "./types";
  * Node, where there is no DOM.
  */
 
-/** Most items a STAC collection is read for. A static catalogue past this needs a STAC API. */
+/** Most items read to learn a STAC collection's Times, when its links do not say. Past this it needs a STAC API. */
 export const STAC_ITEM_LIMIT = 500;
 
 export type DiscoverableLayer = WmtsLayer | WmsLayer | StacLayer;
@@ -79,6 +79,30 @@ export function wmtsTimeValues(xml: string, identifier: string): string[] | unde
   }
 }
 
+/** Days asked for past a rolling archive's declared length, since services clean up late. */
+const RETENTION_MARGIN_DAYS = 10;
+
+/**
+ * Where to ask for one layer's Times. A rolling archive is asked only for the days it still keeps:
+ * GIBS describes GOES back to 2021 in 1 MB, though every tile older than about 100 days is a 404.
+ */
+export function wmtsDomainsUrl(domains: string, retentionDays: number | undefined, now: Date): string {
+  const day = (offset: number) => new Date(now.getTime() + offset * 86_400_000).toISOString().slice(0, 10);
+  return domains.replace("{RANGE}", retentionDays === undefined ? "all" : `${day(-retentionDays - RETENTION_MARGIN_DAYS)}--${day(1)}`);
+}
+
+/** One Time, or first/last/step with a step `time.ts` reads: not zero, nor in months. */
+const READABLE_INTERVAL = /^\d{4}-\d{2}-\d{2}(T[\d:.]+Z)?(\/\d{4}-\d{2}-\d{2}(T[\d:.]+Z)?\/P(?=.*[1-9])(\d+D)?(T(\d+H)?(\d+M)?(\d+S)?)?)?$/;
+
+/** The time dimension of a WMTS DescribeDomains document, or undefined when it has none or it is empty. */
+export function wmtsDomainValues(xml: string): string[] | undefined {
+  const at = xml.indexOf("<ows:Identifier>time</ows:Identifier>");
+  const values = at === -1 ? undefined : between(xml, at, "<Domain>", "</Domain>");
+  // Only what reads as Times: an answer without any says nothing, and the capabilities may.
+  const readable = values?.split(",").flatMap((v) => (READABLE_INTERVAL.test(v.trim()) ? [v.trim()] : [])) ?? [];
+  return readable.length > 0 ? readable : undefined;
+}
+
 /**
  * The time dimension of a WMS layer. `name` may carry a workspace prefix (`mtg_fd:rgb_geocolour`);
  * GeoServer's per-layer capabilities name it without one.
@@ -104,13 +128,26 @@ export function wmsTimeValues(xml: string, name: string): string[] | undefined {
 interface StacLink {
   rel?: string;
   href?: string;
+  datetime?: unknown;
+}
+
+export interface StacItemLink {
+  url: string;
+  /** STAC 1.1 lets a link carry its item's datetime, which saves fetching the item. */
+  datetime?: string;
 }
 
 /** The item documents a static STAC collection links to, absolute and without duplicates. */
-export function stacItemUrls(collection: unknown, collectionUrl: string): string[] {
+export function stacItemLinks(collection: unknown, collectionUrl: string): StacItemLink[] {
   const links = (collection as { links?: StacLink[] } | null)?.links ?? [];
-  const urls = links.filter((l) => l.rel === "item" && typeof l.href === "string").map((l) => new URL(l.href!, collectionUrl).href);
-  return [...new Set(urls)];
+  const items = new Map<string, StacItemLink>();
+  for (const l of links) {
+    if (l.rel !== "item" || typeof l.href !== "string") continue;
+    const url = new URL(l.href, collectionUrl).href;
+    if (typeof l.datetime === "string") items.set(url, { url, datetime: l.datetime });
+    else if (!items.has(url)) items.set(url, { url });
+  }
+  return [...items.values()];
 }
 
 export interface StacItemTime {
@@ -127,6 +164,66 @@ export function stacItemTime(item: unknown, itemUrl: string, asset: string): Sta
   return { datetime, href: new URL(href, itemUrl).href };
 }
 
+/** The URL scheme `maplibreProtocols.ts` registers for a STAC item whose COG is not known yet. */
+export const STAC_PROTOCOL = "stac";
+
+/** Names one asset of an item that has not been read: what a Time stands for until it is drawn. */
+export function stacAssetRef(itemUrl: string, asset: string): string {
+  return `${STAC_PROTOCOL}://${encodeURIComponent(asset)}/${itemUrl}`;
+}
+
+export function isStacAssetRef(value: string): boolean {
+  return value.startsWith(`${STAC_PROTOCOL}://`);
+}
+
+/**
+ * Reads the item a reference names and gives its asset's absolute URL. An item that cannot be read as
+ * one, or lacks the asset, fails with the status of an item that is not there: it has no picture either.
+ */
+export async function readStacAsset(ref: string, fetchText: (url: string) => Promise<string>): Promise<string> {
+  const rest = ref.slice(`${STAC_PROTOCOL}://`.length);
+  const slash = rest.indexOf("/");
+  const asset = decodeURIComponent(rest.slice(0, slash));
+  const itemUrl = rest.slice(slash + 1);
+  const text = await fetchText(itemUrl);
+  let item: StacItemTime | undefined;
+  try {
+    item = stacItemTime(JSON.parse(text), itemUrl, asset);
+  } catch {
+    // Not JSON, or a link that is no URL.
+  }
+  if (!item) throw Object.assign(new Error(`${itemUrl} has no asset "${asset}"`), { status: 404 });
+  return item.href;
+}
+
+/** The forms of a datetime `time.ts` reads. */
+const READABLE_DATETIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?Z$/;
+
+/** How much of a datetime tells one Time from the next. */
+const TIME_LENGTH = { year: 4, day: 10, minute: 16 };
+
+/**
+ * The links whose datetime can stand for their item, which is then read only once it is drawn.
+ * Reading every item first cost the satvis mosaic 500 requests before its first tile.
+ *
+ * Not where two share a Time, since only reading them tells which has a picture. And none at all
+ * where the newest item, the one most likely drawn next, gives another moment than its link does.
+ */
+async function trustedLinks(links: readonly StacItemLink[], layer: StacLayer, fetchText: (url: string) => Promise<string>): Promise<ReadonlySet<StacItemLink>> {
+  const dated = links.filter((l) => READABLE_DATETIME.test(l.datetime ?? ""));
+  const newest = dated.at(-1);
+  if (!newest) return new Set();
+  const own = await fetchText(newest.url)
+    .then((doc) => (JSON.parse(doc) as { properties?: { datetime?: string } }).properties?.datetime)
+    .catch(() => undefined);
+  if (Math.abs(Date.parse(own ?? "") - Date.parse(newest.datetime!)) >= 60_000) return new Set();
+
+  const timeOf = (l: StacItemLink) => l.datetime!.slice(0, TIME_LENGTH[layer.time.precision]);
+  const sharing = new Map<string, number>();
+  for (const l of dated) sharing.set(timeOf(l), (sharing.get(timeOf(l)) ?? 0) + 1);
+  return new Set(dated.filter((l) => sharing.get(timeOf(l)) === 1));
+}
+
 /** What a service says about its Times, before it becomes a domain. */
 export type DiscoveredTimes = { intervals: string[] } | { values: TimeValue[] };
 
@@ -134,8 +231,12 @@ export type DiscoveredTimes = { intervals: string[] } | { values: TimeValue[] };
  * Asks a Layer's service which Times it has, through whatever `fetchText` the caller supplies.
  * Undefined when the service does not describe the Layer at all.
  */
-export async function discoverTimes(layer: DiscoverableLayer, fetchText: (url: string) => Promise<string>): Promise<DiscoveredTimes | undefined> {
+export async function discoverTimes(layer: DiscoverableLayer, fetchText: (url: string) => Promise<string>, now: Date): Promise<DiscoveredTimes | undefined> {
   if (layer.kind === "wmts") {
+    if (layer.domains) {
+      const own = await fetchText(wmtsDomainsUrl(layer.domains, layer.time.series?.retentionDays, now)).then(wmtsDomainValues, () => undefined);
+      if (own) return { intervals: own };
+    }
     const intervals = wmtsTimeValues(await fetchText(layer.capabilities), layer.layer);
     return intervals ? { intervals } : undefined;
   }
@@ -143,7 +244,9 @@ export async function discoverTimes(layer: DiscoverableLayer, fetchText: (url: s
     const intervals = wmsTimeValues(await fetchText(layer.capabilities ?? wmsCapabilitiesUrl(layer.url)), layer.layers);
     return intervals ? { intervals } : undefined;
   }
-  const urls = stacItemUrls(JSON.parse(await fetchText(layer.collection)), layer.collection).slice(-STAC_ITEM_LIMIT);
+  const links = stacItemLinks(JSON.parse(await fetchText(layer.collection)), layer.collection);
+  const trusted = await trustedLinks(links, layer, fetchText);
+  const urls = links.flatMap((l) => (trusted.has(l) ? [] : [l.url])).slice(-STAC_ITEM_LIMIT);
   // An item listed but already deleted is a normal state for a rolling archive, not a failure.
   const items = await Promise.all(
     urls.map((url) =>
@@ -152,5 +255,10 @@ export async function discoverTimes(layer: DiscoverableLayer, fetchText: (url: s
         .catch(() => undefined),
     ),
   );
-  return { values: items.flatMap((i) => (i ? [{ time: i.datetime, param: i.href }] : [])) };
+  return {
+    values: [
+      ...[...trusted].map((l) => ({ time: l.datetime!, param: stacAssetRef(l.url, layer.asset) })),
+      ...items.flatMap((i) => (i ? [{ time: i.datetime, param: i.href }] : [])),
+    ],
+  };
 }

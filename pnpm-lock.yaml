@@ -193,6 +193,9 @@ catalogs:
       specifier: ^6.0.3
       version: 6.0.3
 
+patchedDependencies:
+  '@geomatico/maplibre-cog-protocol@0.10.0': f88e3c4dfdf3ae024e6291e294fcf1fa506978f361165c936961193da6c7d16f
+
 importers:
 
   .:
@@ -205,7 +208,7 @@ importers:
         version: 6.0.1
       '@geomatico/maplibre-cog-protocol':
         specifier: 0.10.0
-        version: 0.10.0(maplibre-gl@6.23.1)
+        version: 0.10.0(patch_hash=f88e3c4dfdf3ae024e6291e294fcf1fa506978f361165c936961193da6c7d16f)(maplibre-gl@6.23.1)
       '@internationalized/date':
         specifier: ^3.12.4
         version: 3.12.4
@@ -215,6 +218,9 @@ importers:
       '@vueuse/core':
         specifier: ^15.1.0
         version: 15.1.0(vue@3.5.48(typescript@6.0.3))
+      geotiff:
+        specifier: ^3.0.5
+        version: 3.0.5
       maplibre-gl:
         specifier: ^6.23.1
         version: 6.23.1
@@ -5750,7 +5756,7 @@ snapshots:
 
   '@fontsource-variable/jetbrains-mono@6.0.1': {}
 
-  '@geomatico/maplibre-cog-protocol@0.10.0(maplibre-gl@6.23.1)':
+  '@geomatico/maplibre-cog-protocol@0.10.0(patch_hash=f88e3c4dfdf3ae024e6291e294fcf1fa506978f361165c936961193da6c7d16f)(maplibre-gl@6.23.1)':
     dependencies:
       '@mapbox/sphericalmercator': 2.0.2
       d3-scale: 4.0.3

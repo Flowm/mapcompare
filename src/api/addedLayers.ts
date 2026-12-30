@@ -1,7 +1,6 @@
-import { getCogMetadata } from "@geomatico/maplibre-cog-protocol";
-
 import { type CogInfo, type Inspection, inspectUrl } from "@/lib/layers/addedInspect";
 
+import { readCogMetadata } from "./cog";
 import { fetchText } from "./discovery";
 
 /**
@@ -12,7 +11,7 @@ import { fetchText } from "./discovery";
 
 async function cogInfo(url: string): Promise<CogInfo> {
   try {
-    const meta = await getCogMetadata(url);
+    const meta = await readCogMetadata(url);
     const zooms = meta.images.filter((i) => !i.isMask).map((i) => i.zoom);
     return { maxzoom: Math.round(Math.max(...zooms)), bbox: meta.bbox };
   } catch (error) {

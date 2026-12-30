@@ -95,6 +95,10 @@ export default defineConfig({
     // from the main module.
     exclude: ["maplibre-gl"],
   },
+  worker: {
+    // geotiff.js imports each compression's decoder on demand, which the default format cannot split.
+    format: "es",
+  },
   define: {
     __BUILD_DATE__: JSON.stringify(buildDate),
     __BUILD_SHA__: JSON.stringify(buildSha),
@@ -106,17 +110,22 @@ export default defineConfig({
     // exactly the expected size. Raised to sit just above it, so a genuine regression in any
     // other chunk still trips the warning.
     chunkSizeWarningLimit: 1100,
+    // No `<link rel="modulepreload">` before a dynamic import: Safari remembers one that failed for as
+    // long as the tab is open, so not even a reload would bring a lost dialog back.
+    modulePreload: { resolveDependencies: (_, deps, { hostType }) => (hostType === "js" ? [] : deps) },
     rolldownOptions: {
       output: {
         codeSplitting: {
           // Deliberately no `src` catch-all group: it would fold app modules into a
-          // single chunk and defeat Rolldown's default dynamic-import splitting.
+          // single chunk and defeat Rolldown's default dynamic-import splitting. For the same
+          // reason a group takes only what the first paint needs (`$initial`): without that, the
+          // calendar and the command palette landed in `ui` though only `components/lazy.ts` loads them.
           groups: [
-            { name: "vue", test: /@vue|@vueuse/, priority: 60 },
-            { name: "ui", test: /@nuxt\/ui|reka-ui|@tanstack/, priority: 50 },
-            { name: "icons", test: /@iconify/, priority: 40 },
-            { name: "maplibre", test: /maplibre-gl/, priority: 30 },
-            { name: "vendor", test: /node_modules/, priority: 10 },
+            { name: "vue", tags: ["$initial"], test: /@vue|@vueuse/, priority: 60 },
+            { name: "ui", tags: ["$initial"], test: /@nuxt\/ui|reka-ui|@tanstack/, priority: 50 },
+            { name: "icons", tags: ["$initial"], test: /@iconify/, priority: 40 },
+            { name: "maplibre", tags: ["$initial"], test: /maplibre-gl/, priority: 30 },
+            { name: "vendor", tags: ["$initial"], test: /node_modules/, priority: 10 },
           ],
         },
       },

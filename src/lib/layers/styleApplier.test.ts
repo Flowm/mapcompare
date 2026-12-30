@@ -220,6 +220,19 @@ describe("createStyleApplier", () => {
     expect(map.layers.map((l) => l.id)).toStrictEqual([`${BASEMAP_LAYER_ID}~1`]);
   });
 
+  it("keeps the picture on screen while a Time whose source failed is replaced", () => {
+    applier.apply(eoxAt("2019"), "2019");
+    applier.apply(eoxAt("2020"), "2020");
+    // A source whose TileJSON failed counts as loaded, without any tiles to draw.
+    map.sources.set(`${S}~1`, { type: "raster", url: "stac://image/https://s.test/gone.json" });
+    map.finish(`${S}~1`);
+    expect(shown).toStrictEqual(["2019"]);
+    applier.apply(eoxAt("2021"), "2021");
+    map.finish(`${S}~2`);
+    expect(shown).toStrictEqual(["2019", "2021"]);
+    expect(ids()).toStrictEqual([`${B}~2`]);
+  });
+
   it("swaps again from the live ids after a swap", () => {
     applier.apply(eoxAt("2019"), "2019");
     applier.apply(eoxAt("2020"), "2020");

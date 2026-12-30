@@ -77,6 +77,10 @@ body {
   overscroll-behavior: none;
 }
 
+/* No `backdrop-blur` on anything over a map. The blur is drawn again on every frame the map draws,
+   for each element that asks for it, and with a chip, a picker and a credit per pane it cost more
+   GPU time than the maps. An 85% dark background reads as well over bright imagery. */
+
 /* MapLibre draws its own attribution control; we render our own so it survives the
    clip-path used by swipe mode. Hide any that slips through. */
 .maplibregl-ctrl-attrib {

@@ -257,9 +257,10 @@ export const LAYERS: readonly Layer[] = [
 
   // ---------------------------------------------------- daily LEO swaths, public domain
   //
-  // Every GIBS Layer reads its Times from the one capabilities document, so missing days are
-  // skipped rather than drawn black, and a late composite is never "latest". The declared series
-  // is only the fallback for when that document cannot be fetched.
+  // Every GIBS Layer asks for its own Times (`domains`, under 3 KB), so missing days are skipped
+  // rather than drawn black, and a late composite is never "latest". The capabilities document
+  // describes all 1,330 layers in 6.5 MB, so it is only the fallback for when that cannot be
+  // fetched, and the declared series the fallback after it.
   //
   // "Level9" means nine matrices, 0-8 — but the service does serve z9 and rejects z10. Measured,
   // not inferred from the name; Level7 layers likewise serve z7.
@@ -276,6 +277,7 @@ export const LAYERS: readonly Layer[] = [
     kind: "wmts",
     capabilities: GIBS_CAPABILITIES,
     layer: "VIIRS_NOAA20_CorrectedReflectance_TrueColor",
+    domains: "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/1.0.0/VIIRS_NOAA20_CorrectedReflectance_TrueColor/default/GoogleMapsCompatible_Level9/all/{RANGE}.xml",
     tiles: ["https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_NOAA20_CorrectedReflectance_TrueColor/default/{TIME}/GoogleMapsCompatible_Level9/{z}/{y}/{x}.jpg"],
     tileSize: 256,
     minzoom: 0,
@@ -294,6 +296,7 @@ export const LAYERS: readonly Layer[] = [
     kind: "wmts",
     capabilities: GIBS_CAPABILITIES,
     layer: "VIIRS_NOAA21_CorrectedReflectance_TrueColor",
+    domains: "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/1.0.0/VIIRS_NOAA21_CorrectedReflectance_TrueColor/default/GoogleMapsCompatible_Level9/all/{RANGE}.xml",
     tiles: ["https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_NOAA21_CorrectedReflectance_TrueColor/default/{TIME}/GoogleMapsCompatible_Level9/{z}/{y}/{x}.jpg"],
     tileSize: 256,
     minzoom: 0,
@@ -312,6 +315,7 @@ export const LAYERS: readonly Layer[] = [
     kind: "wmts",
     capabilities: GIBS_CAPABILITIES,
     layer: "MODIS_Terra_CorrectedReflectance_TrueColor",
+    domains: "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/1.0.0/MODIS_Terra_CorrectedReflectance_TrueColor/default/GoogleMapsCompatible_Level9/all/{RANGE}.xml",
     tiles: ["https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/MODIS_Terra_CorrectedReflectance_TrueColor/default/{TIME}/GoogleMapsCompatible_Level9/{z}/{y}/{x}.jpg"],
     tileSize: 256,
     minzoom: 0,
@@ -330,6 +334,7 @@ export const LAYERS: readonly Layer[] = [
     kind: "wmts",
     capabilities: GIBS_CAPABILITIES,
     layer: "MODIS_Aqua_CorrectedReflectance_TrueColor",
+    domains: "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/1.0.0/MODIS_Aqua_CorrectedReflectance_TrueColor/default/GoogleMapsCompatible_Level9/all/{RANGE}.xml",
     tiles: ["https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/MODIS_Aqua_CorrectedReflectance_TrueColor/default/{TIME}/GoogleMapsCompatible_Level9/{z}/{y}/{x}.jpg"],
     tileSize: 256,
     minzoom: 0,
@@ -349,6 +354,7 @@ export const LAYERS: readonly Layer[] = [
     kind: "wmts",
     capabilities: GIBS_CAPABILITIES,
     layer: "GOES-East_ABI_GeoColor",
+    domains: "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/1.0.0/GOES-East_ABI_GeoColor/default/GoogleMapsCompatible_Level7/all/{RANGE}.xml",
     tiles: ["https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/GOES-East_ABI_GeoColor/default/{TIME}/GoogleMapsCompatible_Level7/{z}/{y}/{x}.png"],
     tileSize: 256,
     minzoom: 0,
@@ -369,6 +375,7 @@ export const LAYERS: readonly Layer[] = [
     kind: "wmts",
     capabilities: GIBS_CAPABILITIES,
     layer: "GOES-West_ABI_GeoColor",
+    domains: "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/1.0.0/GOES-West_ABI_GeoColor/default/GoogleMapsCompatible_Level7/all/{RANGE}.xml",
     tiles: ["https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/GOES-West_ABI_GeoColor/default/{TIME}/GoogleMapsCompatible_Level7/{z}/{y}/{x}.png"],
     tileSize: 256,
     minzoom: 0,

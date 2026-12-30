@@ -29,7 +29,7 @@ export interface StyleApplierOptions<T> {
   onReplace?: () => void;
   /**
    * How long to hold the old picture for a Time whose tiles never all arrive, as when the camera
-   * keeps moving. Past it the swap happens anyway, torn, rather than leaving the pane stale.
+   * keeps moving or the service is down. Past it the swap happens anyway, torn, rather than leaving the pane stale.
    */
   timeoutMs?: number;
   /**
@@ -116,12 +116,17 @@ export function createStyleApplier<T>(map: ApplierMap, options: StyleApplierOpti
     check();
   }
 
+  /** Not a source that failed, which MapLibre calls loaded too: it never learns its tiles. */
+  function arrived(id: string): boolean {
+    return map.isSourceLoaded(id) && (map.getSource(id) as { tiles?: unknown }).tiles !== undefined;
+  }
+
   function check() {
     if (busy) return;
     // The newest loaded buffer wins; the ones before it are dropped as it is shown.
     for (let index = buffers.length - 1; index >= 0; index--) {
       const buffer = buffers[index]!;
-      if (buffer.sources.every((id) => map.isSourceLoaded(id + buffer.suffix))) return commit(buffer);
+      if (buffer.sources.every((id) => arrived(id + buffer.suffix))) return commit(buffer);
     }
   }
 

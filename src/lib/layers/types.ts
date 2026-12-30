@@ -217,11 +217,17 @@ export interface XyzLayer extends TiledLayer {
 
 /**
  * A WMTS layer. Tiles come from the declared RESTful template, so the Layer renders even when
- * its capabilities cannot be read; its Times come from the capabilities document, gaps and all.
+ * its Times cannot be read; those come from the service, gaps and all.
  */
 export interface WmtsLayer extends TiledLayer {
   kind: "wmts";
   capabilities: string;
+  /**
+   * The service's DescribeDomains document for this layer alone, where it has one. Asked before
+   * the capabilities, which describe every layer of the service. `{RANGE}` becomes the days of a
+   * rolling archive, or `all`.
+   */
+  domains?: string;
   /** The layer's identifier inside the capabilities document. */
   layer: string;
   time: TimeSpec;

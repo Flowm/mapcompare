@@ -1,7 +1,7 @@
 import type { LayerSpecification, RasterSourceSpecification, StyleSpecification } from "maplibre-gl";
 
 import { type ApiKeys, hasKey } from "./availability";
-import { wmsTemplate } from "./discovery";
+import { isStacAssetRef, wmsTemplate } from "./discovery";
 import type { ResolvedTime } from "./time";
 import type { ApiKeyName, Layer, StyleLayer } from "./types";
 
@@ -73,9 +73,12 @@ function rasterSource(layer: Exclude<Layer, StyleLayer>, time: ResolvedTime | un
     case "cog":
       // The protocol decodes into 256 px tiles, whatever the file's own tiling.
       return { ...common, url: `${COG_PROTOCOL}://${layer.url}`, tileSize: 256 };
-    case "stac":
-      // A STAC Time's value is its COG's URL, so the item is drawn exactly as a `cog` Layer.
-      return { ...common, url: `${COG_PROTOCOL}://${time?.value ?? ""}`, tileSize: 256 };
+    case "stac": {
+      // A STAC Time's value is its COG's URL, so the item is drawn exactly as a `cog` Layer, or a
+      // reference to the item, whose own protocol finds that URL.
+      const value = time?.value ?? "";
+      return { ...common, url: isStacAssetRef(value) ? value : `${COG_PROTOCOL}://${value}`, tileSize: 256 };
+    }
   }
 }
 

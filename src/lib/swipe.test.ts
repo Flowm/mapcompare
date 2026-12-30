@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { chromeMaxWidth, clampSwipe, clipInsetFor, dividerPercent, fractionFromPointer, MIN_INSET, nudge, paneSide, SWIPE_VAR } from "./swipe";
+import { chromeMaxWidth, clampSwipe, clipInsetFor, DIVIDER_LEFT, fractionFromPointer, MIN_INSET, nudge, paneSide, SWIPE_VAR } from "./swipe";
 
 const RECT = { left: 100, width: 800 };
 
@@ -46,34 +46,29 @@ describe("nudge", () => {
 describe("clipInsetFor", () => {
   it("reveals the top pane left of the divider in swipe mode", () => {
     // At 0.25 the top pane shows in its left quarter, so 75% is inset from the right.
-    expect(clipInsetFor("sw", 0.25, true)).toBe("inset(0 75.000% 0 0)");
-    expect(clipInsetFor("sw", 0.5, true)).toBe("inset(0 50.000% 0 0)");
+    expect(clipInsetFor("sw", true)).toBe(`inset(0 calc((1 - var(${SWIPE_VAR})) * 100%) 0 0)`);
   });
 
   it("ignores topVisible in swipe mode", () => {
-    expect(clipInsetFor("sw", 0.4, false)).toBe(clipInsetFor("sw", 0.4, true));
+    expect(clipInsetFor("sw", false)).toBe(clipInsetFor("sw", true));
   });
 
   it("shows all or nothing in blink mode", () => {
-    expect(clipInsetFor("bl", 0.5, true)).toBe("none");
-    expect(clipInsetFor("bl", 0.5, false)).toBe("inset(0 100% 0 0)");
-  });
-
-  it("ignores the divider position in blink mode", () => {
-    expect(clipInsetFor("bl", 0.1, false)).toBe("inset(0 100% 0 0)");
+    expect(clipInsetFor("bl", true)).toBe("none");
+    expect(clipInsetFor("bl", false)).toBe("inset(0 100% 0 0)");
   });
 
   it("never clips in a grid mode", () => {
     for (const mode of ["g1", "g2", "g3", "g4"] as const) {
-      expect(clipInsetFor(mode, 0.3, false)).toBe("none");
+      expect(clipInsetFor(mode, false)).toBe("none");
     }
   });
 });
 
-describe("dividerPercent", () => {
-  it("formats as a percentage", () => {
-    expect(dividerPercent(0.5)).toBe("50.000%");
-    expect(dividerPercent(0.375)).toBe("37.500%");
+describe("DIVIDER_LEFT", () => {
+  it("puts the handle on the seam, from the same variable", () => {
+    // The seam is inset from the right by what the handle leaves of the deck.
+    expect(DIVIDER_LEFT).toBe(`calc(var(${SWIPE_VAR}) * 100%)`);
   });
 });
 
@@ -89,13 +84,13 @@ describe("paneSide", () => {
     // clips the top pane from the RIGHT, so what survives is its left edge — which is where its
     // chrome, including a legally required credit, has to be. Getting this pair out of step erases
     // an attribution rather than merely looking untidy.
-    expect(clipInsetFor("sw", 0.5, true)).toBe("inset(0 50.000% 0 0)");
+    expect(clipInsetFor("sw", true)).toMatch(/^inset\(0 calc\(.*\) 0 0\)$/);
     expect(paneSide("sw", 0)).toBe("left");
     expect(paneSide("sw", 1)).toBe("right");
 
     // Blink shows the top pane whole or not at all, so either side survives; it follows swipe so
     // that switching between the two stacked modes does not move the chrome.
-    expect(clipInsetFor("bl", 0.5, true)).toBe("none");
+    expect(clipInsetFor("bl", true)).toBe("none");
     expect(paneSide("bl", 0)).toBe("left");
     expect(paneSide("bl", 1)).toBe("right");
   });

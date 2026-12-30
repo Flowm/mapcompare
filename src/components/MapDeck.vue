@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useResizeObserver } from "@vueuse/core";
-import { computed, ref } from "vue";
+import { computed, ref, watchEffect } from "vue";
 
 import BlinkControl from "@/components/BlinkControl.vue";
 import LayerPicker from "@/components/LayerPicker.vue";
@@ -26,9 +26,15 @@ import { chromeMaxWidth, clipInsetFor, paneSide, SWIPE_VAR } from "@/lib/swipe";
  *     switch.
  */
 
-const { mode, panes, swipe, blinkTopVisible, setPaneLayer, setSwipe } = useAppState();
+const { mode, panes, swipe, blinkTopVisible, setPaneLayer } = useAppState();
 
 const deck = ref<HTMLElement>();
+
+/**
+ * Written to the element rather than bound in the template, which would re-render the deck and both
+ * pickers on every pointer move of a drag.
+ */
+watchEffect(() => deck.value?.style.setProperty(SWIPE_VAR, String(swipe.value)), { flush: "post" });
 
 /**
  * The deck's own shape, not the screen's orientation: a desktop window narrowed beside the layer
@@ -53,13 +59,13 @@ function sideFor(index: number): "left" | "right" {
  */
 function paneStyle(index: number) {
   if (!isStacked(mode.value)) return undefined;
-  if (index === 0) return { zIndex: 1, clipPath: clipInsetFor(mode.value, swipe.value, blinkTopVisible.value) };
+  if (index === 0) return { zIndex: 1, clipPath: clipInsetFor(mode.value, blinkTopVisible.value) };
   return { zIndex: 0 };
 }
 </script>
 
 <template>
-  <div ref="deck" class="relative h-full w-full overflow-hidden" :style="{ [SWIPE_VAR]: swipe }">
+  <div ref="deck" class="relative h-full w-full overflow-hidden">
     <div class="h-full w-full" :class="isStacked(mode) ? 'relative' : `bg-ink-700 grid gap-px ${gridClass}`">
       <div v-for="(pane, index) in panes" :key="index" :class="isStacked(mode) ? 'absolute inset-0' : 'relative min-h-0 min-w-0'" :style="paneStyle(index)">
         <MapPane :layer="pane" :side="sideFor(index)" :chrome-max-width="chromeMaxWidth(mode, index)" />
@@ -74,7 +80,7 @@ function paneStyle(index: number) {
     </div>
 
     <!-- Siblings of the clipped wrappers, not children: inside one they would clip themselves away. -->
-    <SwipeDivider v-if="mode === 'sw'" :position="swipe" :deck="deck" @update:position="setSwipe" />
+    <SwipeDivider v-if="mode === 'sw'" :deck="deck" />
     <BlinkControl v-if="mode === 'bl'" />
   </div>
 </template>

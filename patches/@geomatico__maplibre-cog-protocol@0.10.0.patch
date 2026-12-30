@@ -1,0 +1,23 @@
+diff --git a/dist/esm/read/CogReader.js b/dist/esm/read/CogReader.js
+index e691e237526b4824e0ff497e850293643465bb3d..03204b60aaa7fbd309e8f4828c46da579c96a273 100644
+--- a/dist/esm/read/CogReader.js
++++ b/dist/esm/read/CogReader.js
+@@ -39,10 +39,17 @@ const CogReader = (url) => {
+             };
+             const geoTiff = fromUrl(url, sourceOptions);
+             geoTiffCache.set(url, geoTiff);
++            // Not remembered when it fails, or the file could not be read for the next hour.
++            geoTiff.catch(() => geoTiffCache.delete(url));
+             return geoTiff;
+         }
+     };
+-    const getMetadata = async () => {
++    // The file remembers a directory it failed to read, so it is opened again too.
++    const getMetadata = () => readMetadata().catch((error) => {
++        geoTiffCache.delete(url);
++        throw error;
++    });
++    const readMetadata = async () => {
+         const cachedMetadata = metadataCache.get(url);
+         if (cachedMetadata) {
+             return cachedMetadata;

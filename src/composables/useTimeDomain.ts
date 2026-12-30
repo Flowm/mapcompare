@@ -1,11 +1,12 @@
-import { type Ref, shallowRef, watch } from "vue";
+import { computed, type Ref, shallowRef, watch } from "vue";
 
 import { loadTimeDomain } from "@/api/discovery";
 import { canDiscover } from "@/lib/layers/discovery";
-import { declaredTimeDomain, type TimeDomain } from "@/lib/layers/time";
+import { declaredTimeDomain, type TimeDomain, withoutPictures } from "@/lib/layers/time";
 import type { Layer } from "@/lib/layers/types";
 
 import { useClock } from "./useClock";
+import { useMissingPictures } from "./useMissingPictures";
 
 /**
  * Which Times a Layer has, as one state every reader shares: the pane that renders it and the
@@ -66,5 +67,14 @@ export function useTimeDomain(layer: Ref<Layer | undefined>, deps: TimeDomainDep
     { immediate: true },
   );
 
-  return { domain };
+  const { missing } = useMissingPictures();
+  const available = computed((): TimeDomainState => {
+    const known = domain.value;
+    if (known.state !== "ready") return known;
+    const left = withoutPictures(known.domain, missing.value);
+    // The same object unless this Layer lost one, or every pane would rebuild its style.
+    return left === known.domain ? known : { ...known, domain: left };
+  });
+
+  return { domain: available };
 }

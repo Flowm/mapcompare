@@ -24,6 +24,8 @@ import { type CameraReadable, type CameraState, cameraEquals, readCamera } from 
 export interface SyncableMap extends CameraReadable {
   jumpTo(options: CameraState): unknown;
   on(type: "move", listener: () => void): { unsubscribe: () => void };
+  /** Draws now, in place of the frame the map has scheduled. */
+  redraw(): unknown;
 }
 
 export interface SyncGroup {
@@ -46,7 +48,15 @@ export function createSyncGroup(initial?: CameraState): SyncGroup {
   let current = initial;
   let applying = false;
 
-  /** Pushes `camera` to every member except `origin`, with echoes suppressed. */
+  /**
+   * Pushes `camera` to every member except `origin`, with echoes suppressed.
+   *
+   * A gesture is applied inside the frame its own map is drawing, by when a jump on another map can
+   * only schedule the next one. Left at that, the other panes drew only every second frame, and the
+   * seam of a swipe tore for as long as the map moved. So after a gesture they draw at once, in place
+   * of the frame they had scheduled rather than on top of it. That is up to twice as many frames from
+   * them, which a slow GPU pays for.
+   */
   function push(camera: CameraState, origin?: SyncableMap): void {
     applying = true;
     try {
@@ -60,6 +70,7 @@ export function createSyncGroup(initial?: CameraState): SyncGroup {
         // nothing changes, so this is a real saving rather than a micro-optimisation.
         if (cameraEquals(readCamera(map), camera)) continue;
         map.jumpTo({ ...camera });
+        if (origin) map.redraw();
       }
     } finally {
       applying = false;

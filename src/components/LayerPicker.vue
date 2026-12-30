@@ -4,7 +4,7 @@ import UDrawer from "@nuxt/ui/components/Drawer.vue";
 import UPopover from "@nuxt/ui/components/Popover.vue";
 import { type Component, computed, ref } from "vue";
 
-import LayerPickerList from "@/components/LayerPickerList.vue";
+import { LayerPickerList } from "@/components/lazy";
 import TimeControl from "@/components/TimeControl.vue";
 import { useAppState } from "@/composables/useAppState";
 import { findLayer } from "@/composables/useCatalogue";
@@ -82,7 +82,7 @@ function showEverything() {
     <component :is="surface.is" :open="open" v-bind="surface.props" @update:open="onOpen">
       <button
         type="button"
-        class="bg-ink-950/85 text-ink-50 hover:bg-ink-800 flex max-w-[14rem] items-center gap-1.5 rounded border px-2 py-1 text-xs backdrop-blur transition-colors pointer-coarse:py-1.5"
+        class="bg-ink-950/85 text-ink-50 hover:bg-ink-800 flex max-w-[14rem] items-center gap-1.5 rounded border px-2 py-1 text-xs transition-colors pointer-coarse:py-1.5"
         :class="isTarget ? 'border-primary/70' : 'border-ink-600/70'"
         :aria-label="`Layer for pane ${index + 1}: ${current?.label ?? layer.layerId}`"
       >

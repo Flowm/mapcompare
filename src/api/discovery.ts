@@ -10,8 +10,8 @@ import type { Layer } from "@/lib/layers/types";
  * kind can ask, asks, and falls back to its declared series only when the service cannot be
  * reached. See docs/adr/0003.
  *
- * Documents are cached per URL for the session, so every GIBS Layer shares one capabilities fetch
- * (about 207 KB gzipped), and a failed fetch is forgotten so it can be retried.
+ * Documents are cached per URL for the session, so panes showing one Layer share its fetch, and a
+ * failed fetch is forgotten so it can be retried.
  */
 
 const documents = new Map<string, Promise<string>>();
@@ -28,7 +28,7 @@ export function fetchText(url: string): Promise<string> {
   if (cached) return cached;
   const pending = fetch(url).then(
     (res) => {
-      if (!res.ok) throw new Error(`${[res.status, res.statusText].filter(Boolean).join(" ")} from ${hostOf(url)}`);
+      if (!res.ok) throw Object.assign(new Error(`${[res.status, res.statusText].filter(Boolean).join(" ")} from ${hostOf(url)}`), { status: res.status });
       return res.text();
     },
     // A rejected fetch says only "Failed to fetch" (Chrome) or "Load failed" (Safari), and the
@@ -40,6 +40,15 @@ export function fetchText(url: string): Promise<string> {
   pending.catch(() => documents.delete(url));
   documents.set(url, pending);
   return pending;
+}
+
+/**
+ * Whether a failed read means there is nothing there, rather than that it could not be asked for.
+ * Object stores answer 403 for a file they do not have to anyone who may not list them.
+ */
+export function isGone(error: unknown): boolean {
+  const status = (error as { status?: number } | undefined)?.status;
+  return status === 403 || status === 404 || status === 410;
 }
 
 /** Test seam, and a way to force a refetch. */
@@ -73,7 +82,7 @@ async function resolveDomain(layer: Layer, now: Date): Promise<TimeDomain | unde
 
   let failure: unknown;
   try {
-    const domain = discoveredTimeDomain(await discoverTimes(layer, fetchText), layer.time.precision, now);
+    const domain = discoveredTimeDomain(await discoverTimes(layer, fetchText, now), layer.time.precision, now);
     if (domain) return domain;
   } catch (error) {
     failure = error;
