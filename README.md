@@ -31,6 +31,8 @@ over the same street. Hence this.
 - **Basemaps**: VersaTiles, Esri World Imagery, Esri Clarity, Esri Wayback (one dated snapshot
   per year back to 2014), Sentinel-2 cloudless 2018–2025, plus Mapbox, MapTiler, Stadia, ArcGIS
   and HERE when you supply a key
+- **Vector maps** from OpenStreetMap, OpenFreeMap and VersaTiles, and from MapTiler and Mapbox when you
+  supply a key — the same streets drawn by different hands
 - **Satellite imagery with a time control**: daily VIIRS and MODIS swaths from NASA GIBS, GOES-East
   and GOES-West every ten minutes, Meteosat-12 from EUMETSAT, and an hourly mosaic of all four
   geostationary disks. Each layer asks its service which times exist, so missing days are stepped
@@ -38,7 +40,7 @@ over the same street. Hence this.
 - **Filter and group the catalogue** by type (basemap, satellite, map), orbit (LEO, GEO),
   cadence and provider
 - **Optional label overlay** from OpenFreeMap (place names, borders and coastlines), drawn
-  identically over every pane
+  identically over every pane of imagery. Maps keep their own labels
 - **Globe** (`G`, or the Globe button): every pane drawn on a 3D globe instead of the flat
   Mercator map, so zoomed-out comparisons show the poles at their true size
 - **Licence, time, overzoom and missing-tile chips** per pane, plus a warning when a shared link
@@ -107,21 +109,31 @@ geostationary archive here. See `docs/adr/0001-one-layer-per-pane.md`.
 
 ### Global, needs a key
 
-| Layer                    | Key                   | Free tier                       |
-| ------------------------ | --------------------- | ------------------------------- |
-| Mapbox Satellite         | `VITE_MAPBOX_TOKEN`   | 750k raster tile requests/month |
-| MapTiler Satellite       | `VITE_MAPTILER_KEY`   | 100k requests/month, no card    |
-| Stadia Alidade Satellite | `VITE_STADIA_API_KEY` | free for non-commercial use     |
-| ArcGIS Imagery           | `VITE_ARCGIS_API_KEY` | monthly allowance, no card      |
-| HERE Satellite           | `VITE_HERE_API_KEY`   | 30k/month, card required        |
+| Layer                    | Key                   | Free tier                                    |
+| ------------------------ | --------------------- | -------------------------------------------- |
+| Mapbox Satellite         | `VITE_MAPBOX_TOKEN`   | 750k raster tile requests/month              |
+| MapTiler Satellite       | `VITE_MAPTILER_KEY`   | 100k requests/month, no card, non-commercial |
+| Stadia Alidade Satellite | `VITE_STADIA_API_KEY` | free for non-commercial use                  |
+| ArcGIS Imagery           | `VITE_ARCGIS_API_KEY` | monthly allowance, no card                   |
+| HERE Satellite           | `VITE_HERE_API_KEY`   | 30k/month, card required                     |
 
 **ArcGIS Imagery is the licensed route to Esri's imagery.** It is the same pixels as the keyless
 Esri entries, on terms that actually cover you. One free signup.
 
-### Reference
+### Maps
 
-**OpenFreeMap Liberty** — a conventional OSM vector map, for when you need to know what you are
-looking at. Also the source of the label overlay.
+| Layer                                       | Drawn from                              | Key                 | Licence or free tier                          |
+| ------------------------------------------- | --------------------------------------- | ------------------- | --------------------------------------------- |
+| OpenStreetMap Vector                        | OSM in the Shortbread schema            | none                | open, [usage policy][osm-tiles]               |
+| OpenFreeMap Liberty, Bright, Positron, Dark | OSM in the OpenMapTiles schema          | none                | open                                          |
+| VersaTiles Colorful, Graybeard, Eclipse     | OSM in the Shortbread schema, ESA cover | none                | open                                          |
+| MapTiler Streets, Outdoor                   | MapTiler Planet v4                      | `VITE_MAPTILER_KEY` | 100k requests/month, non-commercial           |
+| Mapbox Streets                              | Mapbox Streets v8                       | `VITE_MAPBOX_TOKEN` | 200k vector tiles/month, apart from Satellite |
+
+All are drawn in the browser, so they stay sharp past their last tile zoom.
+OpenFreeMap Liberty is also the source of the label overlay.
+
+[osm-tiles]: https://operations.osmfoundation.org/policies/vector/
 
 ### Deliberately excluded
 
@@ -136,6 +148,10 @@ looking at. Also the source of the label overlay.
 - **Copernicus Data Space** — needs a pre-built Sentinel Hub configuration, not an env var.
 - **Planet and Maxar** — no free tier.
 - **OpenAerialMap** — per-image, not a basemap.
+- **Mapbox Standard** — built on style features only Mapbox's own renderer has. Mapbox Streets here is
+  v12, the last of the classic styles, with its `mapbox://` addresses rewritten by
+  `src/lib/layers/mapboxStyle.ts`.
+- **National maps** (swisstopo, basemap.de, IGN) — one country each.
 
 ## Licence chips
 
@@ -262,8 +278,10 @@ imagery a whole zoom level off, which in a comparison tool produces confidently 
    from the service and fall back to the declared `series` only when it cannot be reached. A layer
    that only covers part of the Earth needs a `coverageNote` and a `probePoint`.
 2. Run `pnpm probe-tiles`. It checks points on several continents, and fails on a wrong tile
-   size, an unreachable ceiling, a no-data placeholder served as a 200, or a time-aware layer whose
-   newest picture has fallen far behind its cadence.
+   size, an unreachable ceiling, a no-data placeholder served as a 200, a time-aware layer whose
+   newest picture has fallen far behind its cadence, or a `style` layer whose document MapLibre
+   rejects or whose tiles, fonts or icons are gone. Mark a `style` layer drawn from vector tiles
+   `vector: true`, or its pane is badged as upscaled.
 3. Run `pnpm test`. The registry guard tests pin the invariants.
 
 Anyone can also add a layer at runtime, from the layer manager's **Add** button, without touching

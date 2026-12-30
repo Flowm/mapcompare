@@ -100,12 +100,46 @@ const EUMETSAT_CORE = {
   url: "https://www-cdn.eumetsat.int/files/2026-01/45173%20-%20Data_Policy.pdf",
 } as const;
 
+const OPENFREEMAP = `<a href="https://openfreemap.org/">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/">OpenMapTiles</a> Data from ${OSM}`;
+
+const OPENFREEMAP_LICENCE = {
+  tier: "open",
+  note: "Open data under ODbL, served free with no key and no usage limits.",
+  url: "https://openfreemap.org/",
+} as const;
+
+/**
+ * Everything after the VersaTiles link is the credit of their land cover source, copied exactly. The
+ * styles declare it inline, and an exact copy is what keeps it from being shown twice.
+ */
+const VERSATILES_MAP =
+  '<a href="https://versatiles.org/">VersaTiles</a> <a href="https://www.openstreetmap.org/copyright" target="_blank">&copy; OpenStreetMap contributors</a> · <a href="https://esa-worldcover.org/en/data-access">ESA WorldCover 2021</a> (<a href="http://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>)';
+
+const VERSATILES_MAP_LICENCE = {
+  tier: "open",
+  note: "OpenStreetMap data under ODbL and ESA land cover under CC BY 4.0. Reuse freely with the credit shown.",
+  url: "https://versatiles.org/sources/",
+} as const;
+
 const METERED = (freeTier: string) =>
   ({
     tier: "metered",
     note: `Every tile you load is billed against your own key. Free allowance: ${freeTier}.`,
     url: "",
   }) as const;
+
+/**
+ * All three links are mandatory and are given in Mapbox's own attribution snippet — the feedback link
+ * included, and bold, which is how they publish it. Dropping "Improve this map" is as much a breach
+ * as dropping the copyright line.
+ */
+const MAPBOX_CREDIT = `© <a href="https://www.mapbox.com/about/maps/">Mapbox</a> © ${OSM} <strong><a href="https://apps.mapbox.com/feedback/">Improve this map</a></strong>`;
+
+const MAPTILER_LICENCE = {
+  ...METERED("100,000 requests/month"),
+  url: "https://www.maptiler.com/terms/cloud/",
+  note: "Every tile you load is billed against your own key. Free allowance: 100,000 requests/month, for non-commercial use. MapTiler require their logo on the map on the free tier, which is why it is shown; paid plans may remove it.",
+} as const;
 
 export const LAYERS: readonly Layer[] = [
   // ---------------------------------------------------------------- global, keyless, open
@@ -474,10 +508,7 @@ export const LAYERS: readonly Layer[] = [
     // `pnpm run probe-tiles` can run with a real key.
     maxzoom: 19,
     note: "Global imagery down to 15 cm in places, served as retina 512 px tiles.",
-    // All three links are mandatory and are given in Mapbox's own attribution snippet — the
-    // feedback link included, and bold, which is how they publish it. Dropping "Improve this map"
-    // is as much a breach as dropping the copyright line.
-    attribution: `© <a href="https://www.mapbox.com/about/maps/">Mapbox</a> © ${OSM} <strong><a href="https://apps.mapbox.com/feedback/">Improve this map</a></strong>`,
+    attribution: MAPBOX_CREDIT,
     wordmark: MAPBOX_WORDMARK,
     licence: {
       ...METERED("750,000 raster tile requests/month"),
@@ -486,7 +517,7 @@ export const LAYERS: readonly Layer[] = [
     },
     requiresKey: "VITE_MAPBOX_TOKEN",
     keyUrl: "https://console.mapbox.com/account/access-tokens/",
-    freeTier: "750k requests/month",
+    freeTier: "750k satellite tiles/month",
   },
   {
     id: "maptiler.satellite",
@@ -505,11 +536,7 @@ export const LAYERS: readonly Layer[] = [
     // this string the pane would show no credit at all.
     attribution: `© <a href="https://www.maptiler.com/copyright/">MapTiler</a> © ${OSM}`,
     wordmark: MAPTILER_WORDMARK,
-    licence: {
-      ...METERED("100,000 requests/month"),
-      url: "https://www.maptiler.com/terms/",
-      note: "Every tile you load is billed against your own key. Free allowance: 100,000 requests/month. MapTiler require their logo on the map on the free tier, which is why it is shown; paid plans may remove it.",
-    },
+    licence: MAPTILER_LICENCE,
     requiresKey: "VITE_MAPTILER_KEY",
     keyUrl: "https://cloud.maptiler.com/account/keys/",
     freeTier: "100k requests/month, no card",
@@ -575,7 +602,28 @@ export const LAYERS: readonly Layer[] = [
     freeTier: "30k requests/month, credit card required",
   },
 
-  // -------------------------------------------------------------------- reference, vector
+  // ------------------------------------------------------------------------------- maps
+  {
+    id: "osm.vector",
+    label: "OpenStreetMap Vector",
+    provider: "osm",
+    category: "map",
+    kind: "style",
+    // The style behind the Shortbread layer on openstreetmap.org. It names no font server, so MapLibre
+    // draws its labels in the device's own fonts.
+    styleUrl: "https://vector.openstreetmap.org/styles/svwd/svwd03style.json",
+    vector: true,
+    minzoom: 0,
+    maxzoom: 14,
+    note: "OpenStreetMap's own vector map, from its own servers and rebuilt often. Labels use your device's fonts, so they differ between computers.",
+    // The second link is one their tile policy asks for.
+    attribution: `© ${OSM} <a href="https://www.openstreetmap.org/fixthemap">Report a map issue</a>`,
+    licence: {
+      tier: "open",
+      note: "Open data under ODbL. The tiles come from donated servers with no guarantee: their policy allows normal viewing, and forbids bulk downloads.",
+      url: "https://operations.osmfoundation.org/policies/vector/",
+    },
+  },
   {
     id: "openfreemap.liberty",
     label: "OpenFreeMap Liberty",
@@ -583,15 +631,156 @@ export const LAYERS: readonly Layer[] = [
     category: "map",
     kind: "style",
     styleUrl: "https://tiles.openfreemap.org/styles/liberty",
+    vector: true,
     minzoom: 0,
     maxzoom: 14,
-    note: "Not imagery at all — a conventional OSM vector map, for reference when you need to know what you are looking at.",
-    attribution: `<a href="https://openfreemap.org/">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/">OpenMapTiles</a> Data from ${OSM}`,
+    note: "A colourful general-purpose street map, and where the label overlay comes from. The one to use when you need to know what you are looking at.",
+    attribution: OPENFREEMAP,
+    licence: OPENFREEMAP_LICENCE,
+  },
+  {
+    id: "openfreemap.bright",
+    label: "OpenFreeMap Bright",
+    provider: "openfreemap",
+    category: "map",
+    kind: "style",
+    styleUrl: "https://tiles.openfreemap.org/styles/bright",
+    vector: true,
+    minzoom: 0,
+    maxzoom: 14,
+    note: "A classic street map, lighter than Liberty and without its raised buildings. The same tiles.",
+    attribution: OPENFREEMAP,
+    licence: OPENFREEMAP_LICENCE,
+  },
+  {
+    id: "openfreemap.positron",
+    label: "OpenFreeMap Positron",
+    provider: "openfreemap",
+    category: "map",
+    kind: "style",
+    styleUrl: "https://tiles.openfreemap.org/styles/positron",
+    vector: true,
+    minzoom: 0,
+    maxzoom: 14,
+    note: "Pale grey and quiet, made to sit under other data. The same tiles as Liberty.",
+    attribution: OPENFREEMAP,
+    licence: OPENFREEMAP_LICENCE,
+  },
+  {
+    id: "openfreemap.dark",
+    label: "OpenFreeMap Dark",
+    provider: "openfreemap",
+    category: "map",
+    kind: "style",
+    styleUrl: "https://tiles.openfreemap.org/styles/dark",
+    vector: true,
+    minzoom: 0,
+    maxzoom: 14,
+    note: "Near-black and sparse. The same tiles as Liberty; OpenFreeMap call this style unfinished.",
+    attribution: OPENFREEMAP,
+    licence: OPENFREEMAP_LICENCE,
+  },
+  {
+    id: "versatiles.colorful",
+    label: "VersaTiles Colorful",
+    provider: "versatiles",
+    category: "map",
+    kind: "style",
+    styleUrl: "https://tiles.versatiles.org/assets/styles/colorful/style.json",
+    vector: true,
+    minzoom: 0,
+    maxzoom: 14,
+    note: "A full-colour street map from VersaTiles' own tiles, so it differs from OpenFreeMap in what it shows as well as how.",
+    attribution: VERSATILES_MAP,
+    licence: VERSATILES_MAP_LICENCE,
+  },
+  {
+    id: "versatiles.graybeard",
+    label: "VersaTiles Graybeard",
+    provider: "versatiles",
+    category: "map",
+    kind: "style",
+    styleUrl: "https://tiles.versatiles.org/assets/styles/graybeard/style.json",
+    vector: true,
+    minzoom: 0,
+    maxzoom: 14,
+    note: "Colorful without the colour: the same detail in greys.",
+    attribution: VERSATILES_MAP,
+    licence: VERSATILES_MAP_LICENCE,
+  },
+  {
+    id: "versatiles.eclipse",
+    label: "VersaTiles Eclipse",
+    provider: "versatiles",
+    category: "map",
+    kind: "style",
+    styleUrl: "https://tiles.versatiles.org/assets/styles/eclipse/style.json",
+    vector: true,
+    minzoom: 0,
+    maxzoom: 14,
+    note: "A dark map that keeps Colorful's full detail, where OpenFreeMap Dark drops much of it.",
+    attribution: VERSATILES_MAP,
+    licence: VERSATILES_MAP_LICENCE,
+  },
+  {
+    id: "maptiler.streets",
+    label: "MapTiler Streets",
+    provider: "maptiler",
+    category: "map",
+    kind: "style",
+    styleUrl: "https://api.maptiler.com/maps/streets-v4/style.json?key={KEY}",
+    vector: true,
+    minzoom: 0,
+    maxzoom: 15,
+    note: "MapTiler's general street map, from their own tiles of OpenStreetMap and other data.",
+    attribution: `© <a href="https://www.maptiler.com/copyright/">MapTiler</a> © ${OSM}`,
+    wordmark: MAPTILER_WORDMARK,
+    licence: MAPTILER_LICENCE,
+    requiresKey: "VITE_MAPTILER_KEY",
+    keyUrl: "https://cloud.maptiler.com/account/keys/",
+    freeTier: "100k requests/month, no card",
+  },
+  {
+    id: "maptiler.outdoor",
+    label: "MapTiler Outdoor",
+    provider: "maptiler",
+    category: "map",
+    kind: "style",
+    styleUrl: "https://api.maptiler.com/maps/outdoor-v4/style.json?key={KEY}",
+    vector: true,
+    minzoom: 0,
+    maxzoom: 15,
+    note: "For hiking: contour lines, relief, trails and peaks.",
+    attribution: `© <a href="https://www.maptiler.com/copyright/">MapTiler</a> © ${OSM}`,
+    wordmark: MAPTILER_WORDMARK,
+    licence: MAPTILER_LICENCE,
+    requiresKey: "VITE_MAPTILER_KEY",
+    keyUrl: "https://cloud.maptiler.com/account/keys/",
+    freeTier: "100k requests/month, no card",
+  },
+  {
+    id: "mapbox.streets",
+    label: "Mapbox Streets",
+    provider: "mapbox",
+    category: "map",
+    kind: "style",
+    // v12, the last of Mapbox's classic styles. Mapbox Standard, which replaced them, needs Mapbox's
+    // own renderer. See `mapboxStyle.ts` for what this one needs.
+    styleUrl: "https://api.mapbox.com/styles/v1/mapbox/streets-v12?access_token={KEY}",
+    vector: true,
+    minzoom: 0,
+    maxzoom: 16,
+    note: "Mapbox's classic street map, from OpenStreetMap and their own data.",
+    attribution: MAPBOX_CREDIT,
+    wordmark: MAPBOX_WORDMARK,
     licence: {
-      tier: "open",
-      note: "Open data under ODbL, served free with no key and no usage limits.",
-      url: "https://openfreemap.org/",
+      ...METERED("200,000 vector tile requests/month"),
+      url: "https://www.mapbox.com/legal/tos",
+      note: "Consumed through MapLibre rather than Mapbox GL JS, each tile request bills individually. Free allowance: 200,000 vector tile requests/month, counted apart from Mapbox Satellite's. Mapbox's terms also require their wordmark, which is why it is shown.",
     },
+    requiresKey: "VITE_MAPBOX_TOKEN",
+    keyUrl: "https://console.mapbox.com/account/access-tokens/",
+    freeTier: "200k vector tiles/month",
   },
 ];
 
@@ -602,13 +791,8 @@ export function getLayer(id: string): Layer | undefined {
 }
 
 /**
- * The Layer whose style the label overlay is extracted from.
- *
- * Named here rather than duplicated as a second URL literal in `api/styles.ts`. The overlay IS this
- * Layer's symbol layers, so `useResolvedStyle` decides whether to suppress the overlay by
- * comparing the resolved style URL against it. Two copies of the string meant a Layer URL change
- * would silently make that comparison false, and the Liberty pane would then draw every label twice
- * with the two copies competing for placement — the exact thing the suppression exists to prevent.
+ * The Layer whose style the label overlay is extracted from. Named here rather than duplicated as a
+ * second URL literal in `api/styles.ts`, so the two always share one cached fetch.
  */
 export const LABEL_OVERLAY_LAYER_ID = "openfreemap.liberty";
 

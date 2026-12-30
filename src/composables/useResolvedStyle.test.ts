@@ -16,11 +16,9 @@ import { type ResolvedStyleDeps, useResolvedStyle } from "./useResolvedStyle";
  * so none of them could be written before that.
  */
 
-const OVERLAY_URL = "https://tiles.test/liberty";
-
-/** A style Layer that is NOT the overlay source. */
+/** Imagery behind a style document. */
 const MAPTILER = "maptiler.satellite";
-/** The overlay source itself, which must not be labelled twice. */
+/** A map, with labels of its own, and the overlay's source. */
 const LIBERTY = "openfreemap.liberty";
 /** Keyless raster, resolves with no await. */
 const VERSATILES = "versatiles.satellite";
@@ -40,7 +38,6 @@ function makeDeps(over: Partial<ResolvedStyleDeps> = {}) {
       return Promise.resolve(structuredClone(LIBERTY_FIXTURE) as StyleSpecification);
     },
     loadOverlay: () => Promise.resolve(extractLabelOverlay(LIBERTY_FIXTURE)),
-    overlayStyleUrl: OVERLAY_URL,
     now: ref(new Date("2026-03-10T12:00:00Z")),
     loadTimeDomain: (layer, now) => Promise.resolve(layer.time ? declaredTimeDomain(layer.time, now) : undefined),
     ...over,
@@ -158,15 +155,23 @@ describe("useResolvedStyle", () => {
       });
     });
 
-    it("does not label the pane the overlay is extracted from", async () => {
+    it.each([LIBERTY, "openfreemap.dark", "versatiles.colorful", "osm.vector"])("leaves %s alone, since a map brings its own labels", async (layerId) => {
       const { deps } = makeDeps({ labels: ref(true) });
       await inScope(async () => {
-        // The Liberty entry's own styleUrl is the overlay source, so labels must be suppressed.
-        const overlayDeps = { ...deps, overlayStyleUrl: "https://tiles.openfreemap.org/styles/liberty" };
-        const { resolved } = useResolvedStyle(ref<PaneLayer>({ layerId: LIBERTY }), overlayDeps);
+        const { resolved } = useResolvedStyle(ref<PaneLayer>({ layerId }), deps);
         await vi.waitFor(() => expect(resolved.value.state).toBe("ready"));
         if (resolved.value.state !== "ready") return;
         expect(resolved.value.style.layers.some((l) => l.id.startsWith("ofm-"))).toBe(false);
+      });
+    });
+
+    it("still labels imagery that arrives as a style document", async () => {
+      const { deps } = makeDeps({ labels: ref(true), keys: ref({ VITE_MAPTILER_KEY: "k" }) });
+      await inScope(async () => {
+        const { resolved } = useResolvedStyle(ref<PaneLayer>({ layerId: MAPTILER }), deps);
+        await vi.waitFor(() => expect(resolved.value.state).toBe("ready"));
+        if (resolved.value.state !== "ready") return;
+        expect(resolved.value.style.layers.some((l) => l.id.startsWith("ofm-"))).toBe(true);
       });
     });
 
@@ -285,8 +290,7 @@ describe("useResolvedStyle", () => {
       // Labels are suppressed there, so the overlay must not add a second copy of the same credit.
       const { deps } = makeDeps({ labels: ref(true) });
       await inScope(async () => {
-        const overlayDeps = { ...deps, overlayStyleUrl: "https://tiles.openfreemap.org/styles/liberty" };
-        const { resolved } = useResolvedStyle(ref<PaneLayer>({ layerId: LIBERTY }), overlayDeps);
+        const { resolved } = useResolvedStyle(ref<PaneLayer>({ layerId: LIBERTY }), deps);
         await vi.waitFor(() => expect(resolved.value.state).toBe("ready"));
         if (resolved.value.state !== "ready") return;
         expect(resolved.value.credit.parts.filter((p) => p.includes("OpenFreeMap"))).toHaveLength(1);

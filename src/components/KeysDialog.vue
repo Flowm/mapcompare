@@ -21,16 +21,21 @@ const toast = useToast();
  * reader looks for; the env var name is for whoever builds the site.
  */
 const rows = computed(() => {
-  const byKey = new Map<ApiKeyName, { name: ApiKeyName; provider: string; layers: typeof LAYERS; keyUrl?: string; freeTier?: string }>();
+  const byKey = new Map<ApiKeyName, { name: ApiKeyName; provider: string; layers: typeof LAYERS; keyUrl?: string }>();
   for (const layer of LAYERS) {
     const name = layer.requiresKey;
     if (!name) continue;
     const existing = byKey.get(name);
     if (existing) existing.layers = [...existing.layers, layer];
-    else byKey.set(name, { name, provider: providerLabel(layer), layers: [layer], keyUrl: layer.keyUrl, freeTier: layer.freeTier });
+    else byKey.set(name, { name, provider: providerLabel(layer), layers: [layer], keyUrl: layer.keyUrl });
   }
   return [...byKey.values()];
 });
+
+/** One key can carry several allowances: Mapbox counts satellite and map tiles apart. */
+function freeTiers(layers: typeof LAYERS): string {
+  return [...new Set(layers.flatMap((l) => l.freeTier ?? []))].join(" · ");
+}
 
 /** Counted, so the sentence stays true as layers are added. */
 const keylessCount = LAYERS.filter((l) => !l.requiresKey).length;
@@ -116,7 +121,7 @@ const SOURCE_TEXT = {
 
         <div v-for="row in rows" :key="row.name" class="border-ink-700/70 rounded border p-3">
           <UFormField
-            :hint="row.freeTier"
+            :hint="freeTiers(row.layers)"
             :description="`Unlocks ${row.layers.map((p) => p.label).join(', ')}`"
             size="sm"
             :ui="{ description: 'text-[11px]', hint: 'text-[10px]' }"

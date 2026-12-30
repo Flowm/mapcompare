@@ -2,7 +2,7 @@ import type { StyleSpecification } from "maplibre-gl";
 import { computed, type Ref, shallowRef, watch } from "vue";
 
 import { loadTimeDomain as loadTimeDomainFromNetwork } from "@/api/discovery";
-import { fetchLabelOverlayStyle, fetchStyle as fetchStyleFromNetwork, LABEL_OVERLAY_STYLE_URL } from "@/api/styles";
+import { fetchLabelOverlayStyle, fetchStyle as fetchStyleFromNetwork } from "@/api/styles";
 import { creditParts } from "@/lib/attribution";
 import type { ApiKeys } from "@/lib/layers/availability";
 import { buildStyle, resolveAttribution } from "@/lib/layers/buildStyle";
@@ -60,8 +60,6 @@ export interface ResolvedStyleDeps {
   fetchStyle: (url: string) => Promise<StyleSpecification>;
   /** Resolves the shared label overlay. Memoised in the default wiring, not here. */
   loadOverlay: () => Promise<LabelOverlay>;
-  /** The style the overlay comes from, so a pane showing it is not labelled twice. */
-  overlayStyleUrl: string;
   /**
    * The app's clock. A watched ref, not a `() => Date`: a function called inside the watcher would
    * be re-read on every unrelated invalidation, which is what let a date pane change day in
@@ -129,7 +127,6 @@ export function defaultResolvedStyleDeps(): ResolvedStyleDeps {
     labels,
     fetchStyle: fetchStyleFromNetwork,
     loadOverlay,
-    overlayStyleUrl: LABEL_OVERLAY_STYLE_URL,
     now,
     loadTimeDomain: loadTimeDomainFromNetwork,
   };
@@ -218,10 +215,9 @@ export function useResolvedStyle(layer: Ref<PaneLayer>, deps: ResolvedStyleDeps 
 
       const base = "needsFetch" in result ? deps.fetchStyle(result.url) : Promise.resolve(result.style);
 
-      // The overlay IS Liberty's symbol layers, so adding it to a Liberty pane would draw every
-      // label twice and make the two copies compete for placement.
-      const isOverlaySource = "needsFetch" in result && result.url === deps.overlayStyleUrl;
-      const withLabels = labels.value && !isOverlaySource;
+      // A map has labels of its own. The overlay would draw a second set over them, and it takes
+      // over the style's fonts and icons, which would leave the map's own labels without theirs.
+      const withLabels = labels.value && chosen.category !== "map";
 
       // Synchronous fast path: a raster Layer with labels off needs no await, so the pane
       // never flashes through a loading state on a Layer switch.

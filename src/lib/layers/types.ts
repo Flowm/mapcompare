@@ -83,7 +83,7 @@ export interface Provider {
 }
 
 /** Every Provider the catalogue credits, so a misspelt key fails the build rather than the filter. */
-export type ProviderId = "versatiles" | "esri" | "eox" | "nasa-gibs" | "eumetsat" | "satvis" | "mapbox" | "maptiler" | "stadia" | "here" | "openfreemap" | "added";
+export type ProviderId = "versatiles" | "esri" | "eox" | "nasa-gibs" | "eumetsat" | "satvis" | "mapbox" | "maptiler" | "stadia" | "here" | "openfreemap" | "osm" | "added";
 
 /** What kind of picture a Layer is. See CONTEXT.md: basemap hides when, satellite shows when. */
 export type Category = "basemap" | "satellite" | "map";
@@ -250,6 +250,11 @@ export interface StyleLayer extends LayerBase {
   kind: "style";
   /** Full style.json URL. `{KEY}` replaced with the resolved API key. */
   styleUrl: string;
+  /**
+   * Drawn from vector tiles, so it stays sharp past `maxzoom` and is never badged as upscaled.
+   * Absent where the vendor's document wraps imagery, which does blur.
+   */
+  vector?: true;
 }
 
 /** A single Cloud-Optimised GeoTIFF in Web Mercator. */
